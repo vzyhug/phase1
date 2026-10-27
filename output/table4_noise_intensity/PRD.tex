@@ -1,0 +1,24 @@
+\begin{table}
+\caption{PRD, mean-centered reference (%) (lower is better); mean $\pm$ sample SD. *: 3584 points; other rows: 3600 points.}
+\label{tab:intensity_prd}
+\begin{tabular}{lrrrr}
+\toprule
+Noise intensity q & 0.2-0.6 & 0.6-1.0 & 1.0-1.5 & 1.5-2.0 \\
+Model &  &  &  &  \\
+\midrule
+TFCDiff & 18.389 $\pm$ 9.806 & 24.050 $\pm$ 10.102 & 31.271 $\pm$ 14.085 & 41.016 $\pm$ 19.012 \\
+DeScoD & 28.738 $\pm$ 21.735 & 32.813 $\pm$ 20.429 & 41.209 $\pm$ 22.314 & 50.187 $\pm$ 23.668 \\
+DF--DRNN & 41.253 $\pm$ 11.440 & 46.807 $\pm$ 11.099 & 55.823 $\pm$ 12.518 & 66.758 $\pm$ 13.903 \\
+DF--Vanilla-L & 52.621 $\pm$ 10.003 & 56.198 $\pm$ 9.147 & 63.849 $\pm$ 9.737 & 74.078 $\pm$ 11.895 \\
+DF--Vanilla-NL & 38.651 $\pm$ 9.474 & 46.651 $\pm$ 10.569 & 54.952 $\pm$ 11.704 & 63.203 $\pm$ 12.732 \\
+DF--Multibranch LANL & 39.089 $\pm$ 9.795 & 46.360 $\pm$ 10.503 & 54.454 $\pm$ 11.195 & 62.921 $\pm$ 11.875 \\
+DF--Multibranch LANLD & 31.709 $\pm$ 8.210 & 38.297 $\pm$ 9.741 & 45.658 $\pm$ 11.005 & 53.894 $\pm$ 13.113 \\
+TCDAE & 19.307 $\pm$ 6.790 & 23.547 $\pm$ 7.878 & 29.753 $\pm$ 10.727 & 37.868 $\pm$ 14.280 \\
+CBAM--Transformer & 19.009 $\pm$ 6.615 & 23.104 $\pm$ 7.744 & 29.401 $\pm$ 10.810 & 37.764 $\pm$ 14.734 \\
+Proposed (HNF--FiLM 1D U-Net) & 16.790 $\pm$ 6.632 & 21.841 $\pm$ 8.443 & 29.072 $\pm$ 13.297 & 39.121 $\pm$ 19.404 \\
+DF--FCN-DAE * & 36.796 $\pm$ 12.281 & 39.551 $\pm$ 12.526 & 44.049 $\pm$ 13.402 & 51.374 $\pm$ 14.906 \\
+CBAM--Attention-Skip * & 21.886 $\pm$ 7.479 & 25.373 $\pm$ 8.158 & 31.427 $\pm$ 10.966 & 39.573 $\pm$ 14.704 \\
+CBAM--ECA-Skip * & 22.670 $\pm$ 8.201 & 27.320 $\pm$ 9.198 & 33.775 $\pm$ 11.516 & 42.192 $\pm$ 14.220 \\
+\bottomrule
+\end{tabular}
+\end{table}

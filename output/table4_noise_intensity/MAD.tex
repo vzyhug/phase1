@@ -1,0 +1,24 @@
+\begin{table}
+\caption{MAD: maximum absolute difference (lower is better); mean $\pm$ sample SD. *: 3584 points; other rows: 3600 points.}
+\label{tab:intensity_mad}
+\begin{tabular}{lrrrr}
+\toprule
+Noise intensity q & 0.2-0.6 & 0.6-1.0 & 1.0-1.5 & 1.5-2.0 \\
+Model &  &  &  &  \\
+\midrule
+TFCDiff & 0.2065 $\pm$ 0.3561 & 0.2765 $\pm$ 0.3694 & 0.3732 $\pm$ 0.4268 & 0.5292 $\pm$ 0.5424 \\
+DeScoD & 1.0899 $\pm$ 1.1649 & 1.0093 $\pm$ 1.1046 & 1.1457 $\pm$ 1.2230 & 1.2432 $\pm$ 1.1350 \\
+DF--DRNN & 0.4132 $\pm$ 0.4655 & 0.4977 $\pm$ 0.4890 & 0.6432 $\pm$ 0.5719 & 0.8182 $\pm$ 0.6557 \\
+DF--Vanilla-L & 0.3804 $\pm$ 0.2920 & 0.4167 $\pm$ 0.3140 & 0.4900 $\pm$ 0.3673 & 0.6038 $\pm$ 0.4524 \\
+DF--Vanilla-NL & 0.3075 $\pm$ 0.3239 & 0.3854 $\pm$ 0.3413 & 0.4912 $\pm$ 0.3832 & 0.6301 $\pm$ 0.4901 \\
+DF--Multibranch LANL & 0.2949 $\pm$ 0.2851 & 0.3683 $\pm$ 0.2831 & 0.4844 $\pm$ 0.3629 & 0.6266 $\pm$ 0.4699 \\
+DF--Multibranch LANLD & 0.2719 $\pm$ 0.2593 & 0.3227 $\pm$ 0.2563 & 0.4122 $\pm$ 0.3205 & 0.5258 $\pm$ 0.3938 \\
+TCDAE & 0.2078 $\pm$ 0.2390 & 0.2490 $\pm$ 0.2477 & 0.3392 $\pm$ 0.3463 & 0.4796 $\pm$ 0.4338 \\
+CBAM--Transformer & 0.2018 $\pm$ 0.2212 & 0.2441 $\pm$ 0.2422 & 0.3331 $\pm$ 0.3273 & 0.4760 $\pm$ 0.4311 \\
+Proposed (HNF--FiLM 1D U-Net) & 0.1534 $\pm$ 0.1486 & 0.2187 $\pm$ 0.2113 & 0.3287 $\pm$ 0.3352 & 0.5016 $\pm$ 0.4990 \\
+DF--FCN-DAE * & 0.4521 $\pm$ 0.4225 & 0.4772 $\pm$ 0.4386 & 0.5315 $\pm$ 0.4678 & 0.6444 $\pm$ 0.5158 \\
+CBAM--Attention-Skip * & 0.2167 $\pm$ 0.2763 & 0.2470 $\pm$ 0.2632 & 0.3289 $\pm$ 0.3492 & 0.4570 $\pm$ 0.4344 \\
+CBAM--ECA-Skip * & 0.2414 $\pm$ 0.2986 & 0.2820 $\pm$ 0.2960 & 0.3705 $\pm$ 0.3691 & 0.5130 $\pm$ 0.4483 \\
+\bottomrule
+\end{tabular}
+\end{table}

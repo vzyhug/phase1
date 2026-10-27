@@ -1,0 +1,19 @@
+{
+ "argv": [
+  "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\.venv\\Scripts\\python.exe",
+  "-Xfrozen_modules=off",
+  "-m",
+  "ipykernel_launcher",
+  "-f",
+  "{connection_file}"
+ ],
+ "display_name": "Noise tables local validation",
+ "language": "python",
+ "metadata": {
+  "debugger": true,
+  "supported_encryption": [
+   "curve"
+  ]
+ },
+ "kernel_protocol_version": "5.5"
+}

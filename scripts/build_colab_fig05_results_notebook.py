@@ -40,7 +40,7 @@ def main():
 
 Notebook **suy luận, không huấn luyện**. Tự chứa đúng kiến trúc HNF–FiLM U-Net, diffusion/loss và sampler từ notebook U4; **không phải tải `src`**. Chỉ cần checkpoint `best_u4_mix7_protocol1_mixed512_100ep_v1.pth`.
 
-**Colab:** bật GPU → Run all → chọn checkpoint nếu được hỏi → xem hình ngay ở mục 7–8. Nếu file nằm trong Drive, mount Drive và sửa `CHECKPOINT_PATH` ở mục 2. Không tự tải ảnh xuống.
+**Colab:** bật GPU → Run all → chọn checkpoint nếu được hỏi → xem riêng **5a, 5b, 5c tại mục 7a–7c**. Nếu file nằm trong Drive, mount Drive và sửa `CHECKPOINT_PATH` ở mục 2. Không tự tải ảnh xuống. Mỗi hình chỉ gồm một loại đồ thị, phù hợp một cột IEEE; không còn ghép ba cột thành một ảnh lớn mặc định.
 
 **Phạm vi mặc định:** kiểm tra định tính nhỏ, 8 đoạn hợp lệ đầu tiên từ mỗi record `sel123`, `sel233`, tạo đủ 7 nhóm MIX7, tổng tối đa **112 cặp**. Đây **không phải đánh giá toàn bộ tập test**, không dùng các số trung bình này làm kết quả benchmark cuối. Chọn mẫu trước suy luận, không lựa theo chất lượng mô hình.
 
@@ -80,9 +80,11 @@ DDIM_STEPS, DDIM_ETA, NUM_SHOTS = 50, 0.0, 1
 BATCH_SIZE = 8
 INFERENCE_SEED = 1234
 PREVIEW_SAMPLE_ID = None
-FIGURE_GROUPS = ('BW', 'EM', 'MA', 'BW+EM+MA')
+FIGURE_GROUPS = ('BW+EM', 'BW+MA', 'EM+MA', 'BW+EM+MA')  # giữ 4 hàng của ảnh 5.png hiện tại
 PREVIEW_DPI = 150
 GRAYSCALE = False
+PANEL_WIDTH_IN = 3.5  # một cột IEEE, không thu cả ảnh ghép 3 cột
+PANEL_ROW_HEIGHT_IN = 1.18
 CACHE_DIR = Path('/content/fig05_cache') if Path('/content').exists() else Path('output/fig05_cache')
 EXPORT_DIR = Path('/content/fig05_output') if Path('/content').exists() else Path('output/fig05_output')
 
@@ -151,57 +153,89 @@ print('Chỉ là thống kê của tập pilot nhỏ:')
 display(METRICS.groupby('noise_group', sort=False)[[
     'rmse_valid', 'snr_in_db_valid', 'snr_out_db_valid', 'delta_snr_db_valid']].mean().round(4))
 '''),
-        md('''## 7. Hình 5 — bốn nhóm nhiễu, hiển thị trực tiếp
+        md('''## 7. Hình 5 — tách ba hình một cột, không chạy lại suy luận
 
-Mỗi hàng: waveform chồng tham chiếu–nhiễu–phục hồi; phóng to quanh đỉnh biên độ tuyệt đối của **tham chiếu** ±120 ms; sai số phục hồi trừ tham chiếu. Vùng zoom là quy tắc hình học, **không phải xác nhận vị trí sóng R hay đánh giá lâm sàng**.
+**5a — SNR:** waveform chồng tham chiếu–nhiễu–phục hồi, kèm SNR đầu vào/đầu ra. **5b — zoom:** phóng to quanh đỉnh biên độ tuyệt đối của **tham chiếu** ±120 ms. **5c — error:** sai số phục hồi trừ tham chiếu, kèm RMSE. Vùng zoom là quy tắc hình học, **không phải xác nhận vị trí sóng R hay đánh giá lâm sàng**.
 
-Cùng thang biên độ giữa các hàng, cùng scale lỗi giữa các hàng. Loại padding khỏi trục thời gian nhưng **không loại khỏi input mô hình**. Mẫu mặc định được xác định trước theo thứ tự dữ liệu, không tự chọn mẫu có chất lượng tốt nhất.
+Cả ba dùng đúng cùng mẫu và nhóm nhiễu, cùng metric có sẵn; không thay đổi prediction hay nội suy. 5a/5b dùng cùng giới hạn biên độ, 5c cùng scale lỗi giữa các hàng. Loại padding khỏi trục thời gian nhưng **không loại khỏi input mô hình**.
+
+Mặc định giữ đúng bốn nhóm trộn của ảnh đang có: `('BW+EM', 'BW+MA', 'EM+MA', 'BW+EM+MA')`. Có thể đổi `FIGURE_GROUPS` ngay ở cell bên dưới mà không cần thay đổi dữ liệu hoặc chạy lại DDIM. Chỉ dùng các nhóm đã có trong `NOISE_GROUPS`; nên giữ 3–4 hàng mỗi hình để chữ đủ lớn trong một cột.
+
+**Nếu phiên Colab cũ vẫn giữ `CLEAN`, `NOISY`, `DENOISED`, `METRICS`:** thay phần vẽ từ đây bằng các cell mới 7–9, rồi chạy riêng các cell đó. Không chạy lại mục 1–6. Khi mở notebook ở phiên mới mà chưa nạp arrays, vẫn cần chạy mục 1–6 như trước.
 '''),
-        code(helpers('make_waveform_figure', 'show_figure') + '''
+        code(helpers('make_waveform_figure', 'make_waveform_panel', 'show_figure') + '''
 
 selected_sample = PREVIEW_SAMPLE_ID or str(CLEAN_META.sample_id.iloc[0])
-show_figure(make_waveform_figure(CLEAN, NOISY, DENOISED, METRICS,
-                               selected_sample, FIGURE_GROUPS, GRAYSCALE), PREVIEW_DPI)
+# Có thể đổi nhóm ngay tại đây, không cần chạy lại cell cấu hình/suy luận:
+# FIGURE_GROUPS = ('BW+EM', 'BW+MA', 'EM+MA', 'BW+EM+MA')
+# Fallback cho phiên Colab cũ chưa có hai biến kích thước mới:
+PANEL_WIDTH_IN = globals().get('PANEL_WIDTH_IN', 3.5)
+PANEL_ROW_HEIGHT_IN = globals().get('PANEL_ROW_HEIGHT_IN', 1.18)
 display(METRICS.loc[METRICS.sample_id == selected_sample, [
     'pair_id', 'rmse_valid', 'snr_in_db_valid', 'snr_out_db_valid', 'delta_snr_db_valid']])
 '''),
-        md('''## 8. Kiểm tra riêng các tổ hợp trộn
-
-Dùng cùng mẫu clean đang xem. Khi chỉnh giao diện, chỉ chạy lại mục 7 hoặc 8, **không cần chạy lại DDIM**. Nếu muốn xem một mã mẫu khác, sửa `PREVIEW_SAMPLE_ID` và chạy lại mục 7 (chạy lại cell tham số nếu thay biến ở đó), không chạy lại các bước tải và suy luận.
+        md('### 7a. Waveform và SNR — `5a.png`'),
+        code('''show_figure(make_waveform_panel(CLEAN, NOISY, DENOISED, METRICS,
+    selected_sample, FIGURE_GROUPS, 'snr', GRAYSCALE,
+    PANEL_WIDTH_IN, PANEL_ROW_HEIGHT_IN), PREVIEW_DPI)
 '''),
-        code('''mixed_groups = tuple(g for g in NOISE_GROUPS if '+' in g)
-if mixed_groups:
+        md('### 7b. Phóng to đỉnh tham chiếu — `5b.png`'),
+        code('''show_figure(make_waveform_panel(CLEAN, NOISY, DENOISED, METRICS,
+    selected_sample, FIGURE_GROUPS, 'zoom', GRAYSCALE,
+    PANEL_WIDTH_IN, PANEL_ROW_HEIGHT_IN), PREVIEW_DPI)
+'''),
+        md('### 7c. Sai số phục hồi — `5c.png`'),
+        code('''show_figure(make_waveform_panel(CLEAN, NOISY, DENOISED, METRICS,
+    selected_sample, FIGURE_GROUPS, 'error', GRAYSCALE,
+    PANEL_WIDTH_IN, PANEL_ROW_HEIGHT_IN), PREVIEW_DPI)
+'''),
+        md('''## 8. Bản ghép cũ để kiểm tra tổng quan (tùy chọn, mặc định tắt)
+
+Bật `SHOW_COMBINED_OVERVIEW=True` nếu vẫn muốn xem ảnh ba cột cũ. Bản ghép không được xuất mặc định, không dùng thay ba panel trong paper. Đổi `selected_sample`, `FIGURE_GROUPS`, kích thước rồi chạy lại 7a–7c để chỉnh hình, **không cần chạy lại DDIM**.
+'''),
+        code('''SHOW_COMBINED_OVERVIEW = False
+if SHOW_COMBINED_OVERVIEW:
     show_figure(make_waveform_figure(CLEAN, NOISY, DENOISED, METRICS,
-                                   selected_sample, mixed_groups, GRAYSCALE), PREVIEW_DPI)
+                                   selected_sample, FIGURE_GROUPS, GRAYSCALE), PREVIEW_DPI)
 '''),
         md('''## 9. Xuất khi đã kiểm tra (mặc định tắt)
 
-Bật `EXPORT_FILES=True` và chạy cell này để lưu **`5.png` (600 dpi), `5.svg`**, arrays clean/noisy/denoised, manifest + metric và thông tin checkpoint/sampler/seed. Không tự tải xuống. Nếu thay mẫu hiển thị, chạy lại mục 7 trước khi xuất. Ảnh chỉ chứa các ví dụ pilot, không tự trở thành bằng chứng toàn tập test.
+Bật `EXPORT_FILES=True` để lưu riêng **`5a.png`, `5b.png`, `5c.png` (600 dpi)** và ba SVG tương ứng, arrays clean/noisy/denoised, manifest + metric, thông tin checkpoint/sampler/seed. Không tự tải xuống. Cell xuất vẽ lại từ đúng cùng arrays, không suy luận lại. Không ghi đè `5.png` cũ trừ khi bật thêm `EXPORT_COMBINED=True`.
 '''),
         code(helpers('export_results') + '''
 
 EXPORT_FILES = False
+EXPORT_COMBINED = False
 if EXPORT_FILES:
     PROVENANCE['figure_sample_id'] = selected_sample
     PROVENANCE['figure_noise_groups'] = list(FIGURE_GROUPS)
     PROVENANCE['figure_metric_region'] = 'valid, excluding zero padding'
     PROVENANCE['figure_zoom_rule'] = 'reference absolute peak +/-120 ms'
-    figure = make_waveform_figure(CLEAN, NOISY, DENOISED, METRICS,
-                                 selected_sample, FIGURE_GROUPS, GRAYSCALE)
-    export_results(EXPORT_DIR, figure, CLEAN, NOISY, DENOISED, METRICS, PROVENANCE)
-    plt.close(figure)
+    PROVENANCE['figure_panels'] = {'5a': 'waveforms and SNR',
+                                 '5b': 'reference-peak zoom, not annotated R',
+                                 '5c': 'restored minus reference and RMSE'}
+    figures = {name: make_waveform_panel(CLEAN, NOISY, DENOISED, METRICS,
+        selected_sample, FIGURE_GROUPS, panel, GRAYSCALE,
+        PANEL_WIDTH_IN, PANEL_ROW_HEIGHT_IN)
+        for name, panel in (('5a', 'snr'), ('5b', 'zoom'), ('5c', 'error'))}
+    if EXPORT_COMBINED:
+        figures['5'] = make_waveform_figure(CLEAN, NOISY, DENOISED, METRICS,
+                                           selected_sample, FIGURE_GROUPS, GRAYSCALE)
+    export_results(EXPORT_DIR, figures, CLEAN, NOISY, DENOISED, METRICS, PROVENANCE)
+    for figure in figures.values():
+        plt.close(figure)
 else:
     print('Chưa xuất file; hình đã hiển thị phía trên. Cache dữ liệu vẫn được giữ trong phiên.')
 '''),
         md(r'''## 10. Đưa lên Overleaf sau khi duyệt
 
-Tải `5.png` lên cùng workspace Overleaf và dùng tên file trực tiếp:
+Tải `5a.png`, `5b.png`, `5c.png` lên workspace Overleaf. Dùng ba float một cột với `\ContinuedFloat` để vẫn đánh số **Hình 5a–5c**, theo cùng cách tách Hình 1. Mỗi file là một loại đồ thị; không đặt cả ba vào cùng một `figure*` lớn. Dùng tên file trực tiếp, ví dụ:
 
 ```latex
-\includegraphics[width=\textwidth]{5.png}
+\includegraphics[width=\linewidth,height=0.68\textheight,keepaspectratio]{5a.png}
 ```
 
-Chưa tự sửa `paper.tex`: cần duyệt waveform và xác nhận bộ ví dụ trước. Khi viết caption, ghi mã mẫu, U4 MIX7 512, loại trọng số, cấu hình DDIM, chuẩn hóa và phạm vi pilot. Không diễn giải cải thiện SNR của vài đoạn thành kết luận toàn bộ tập test hoặc bảo toàn chẩn đoán.
+`paper.tex` đã dành ba float độc lập cho ba ảnh; nếu chưa có file mới, vị trí đó hiện khung chờ, không lấy ảnh tổng hợp cũ làm panel giả. Khi viết caption cuối, ghi mã mẫu, U4 MIX7 512, loại trọng số, cấu hình DDIM, chuẩn hóa và phạm vi pilot. Không diễn giải cải thiện SNR của vài đoạn thành kết luận toàn bộ tập test hoặc bảo toàn chẩn đoán.
 '''),
     ]
     notebook = nbf.v4.new_notebook(cells=cells, metadata={

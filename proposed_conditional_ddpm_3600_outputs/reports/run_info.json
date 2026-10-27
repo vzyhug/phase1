@@ -1,0 +1,62 @@
+{
+  "experiment": "proposed_conditional_ddpm_qtdb_bw_3600",
+  "mode": "train",
+  "target_epochs": 400,
+  "completed_epochs": 100,
+  "training_complete": false,
+  "config": {
+    "train": {
+      "feats": 80,
+      "batch_size": 4,
+      "epochs": 400,
+      "lr": 0.0001,
+      "lambda_time": 1.0,
+      "lambda_freq": 0.1
+    },
+    "diffusion": {
+      "beta_start": 0.0001,
+      "beta_end": 0.5,
+      "num_steps": 50,
+      "schedule": "quad"
+    },
+    "experiment": {
+      "name": "proposed_conditional_ddpm_qtdb_bw_3600",
+      "input_length": 3600,
+      "in_channels": 2,
+      "out_channels": 1,
+      "normalization": "per_sample_noisy_maxabs_shared_v1",
+      "stft_n_fft": 128,
+      "stft_hop_length": 64,
+      "ema_decay": 0.9,
+      "seed": 2024,
+      "data_source": "user_uploaded_common_5model_dataset"
+    }
+  },
+  "device": "cuda",
+  "gpu": "Tesla T4",
+  "torch_version": "2.11.0+cu128",
+  "python_version": "3.13.15",
+  "parameter_count": 11506721,
+  "data_fingerprints": {
+    "clean_train": "9b7d1c0416b6e593989dc957db82c7ffcf212695d58d867b5b906431289f2a11",
+    "noisy_train": "52e1c4c60a326fff782abf65cf7295578e83def5dd503ad303de3c17c4e46dd4",
+    "clean_val": "ca0f82ed0c7d6dc9595c4ab3f6f2ff1fe7ebd77bab61cc54c4866cd7a881497d",
+    "noisy_val": "ae10b364adf1bb3b2e95d83f4f16c05a4243ecae401e14e114ec4fde8f779a7e",
+    "manifest": "e77e319e8985d556dc42e186daf7b4c78ebf959801c1eb017169086025338d72"
+  },
+  "source_hashes": {
+    "src/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/models/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/models/main_model.py": "6a37b7ad6fae246cf0ea30bf34ad245d8c3a56a53a52346fa256099cc2d8642b",
+    "src/models/unet_1d.py": "2e226d29ab33f46b3603c5f2ac21d93c67c7204a0f4f25e216301137153ee4a9",
+    "src/models/blocks/__init__.py": "c75b66b49a1c4d73c2e599ed9650501454dc6188c78b07f3169ac0b08673d4e2",
+    "src/models/blocks/hnf_block.py": "4d48ecdbbda1a6eb2424fad580e719aa3fc40dff3f3a415a68aaf9ac1a1f1ff6",
+    "src/models/blocks/bridge_block.py": "13404db64ea2908b686c1b7e0589db8cbb44dc4bf99e90a5621139f7ae4dd4f4",
+    "src/models/blocks/attention_1d.py": "6a51885a14b70f39b383752d328423fca6e68bfeb32478063cadd81d92d27842"
+  },
+  "common_bundle": "/kaggle/input/datasets/trucresearch/common-databw/common_qtdb_bw_3600.npz",
+  "manifest_origin": "synthesized_from_npz_sample_ids",
+  "normalization_scale_source": "noisy input only",
+  "test_used_for_checkpoint_selection": false,
+  "metrics_computed_in_model_notebook": false
+}

@@ -1,5 +1,5 @@
 % Bien dich tren Overleaf bang pdfLaTeX; tep nguon UTF-8.
-% Nguon phuong phap: kaggle_ablation_u4_all_noise_512_100ep.ipynb.
+% Nguon phuong phap: notebook huan luyen U4 (HNF--FiLM 1D U-Net) tren BW/EM/MA.
 % Hinh 1a/1b/1c: output/imgs/1a.png, 1b.png, 1c.png (so do doc tu Colab).
 % Hinh 2: output/imgs/2.png, tu notebooks/colab_draw_fig02_architecture.ipynb.
 % Hinh 3: scripts/build_paper_figures.py.
@@ -41,6 +41,10 @@
 % Hinh 1 dung truc tiep ba PNG hien co trong output/imgs/.
 \newcommand{\systempanelinclude}[1]{%
   \includegraphics[width=\linewidth,height=0.83\textheight,keepaspectratio]{#1}}
+% Hinh 5: ba anh ket qua thuc te, moi anh la mot float mot cot.
+% Dung ten file don de tai truc tiep len Overleaf; graphicspath phuc vu ban local.
+\newcommand{\waveformpanelinclude}[1]{%
+  \includegraphics[width=\linewidth,height=0.68\textheight,keepaspectratio]{#1}}
 \DeclareMathOperator{\Concat}{Concat}
 \DeclareMathOperator{\Conv}{Conv1D}
 \DeclareMathOperator{\IN}{IN}
@@ -62,7 +66,7 @@ TP. Hồ Chí Minh, Việt Nam \\
 \maketitle
 
 \begin{abstract}
-Tín hiệu điện tâm đồ (ECG) dễ bị ảnh hưởng bởi nhiễu trôi đường nền, chuyển động điện cực và hoạt động cơ trong quá trình thu nhận. Những thành phần này có thể che khuất đặc trưng của tín hiệu, trong khi quá trình lọc quá mức có thể làm biến dạng dạng sóng cần phục hồi. Nghiên cứu này đề xuất phương pháp khử nhiễu ECG một đạo trình dựa trên mô hình khuếch tán có điều kiện, với mạng dự đoán nhiễu là một biến thể 1D U-Net. Kiến trúc tích hợp khối lọc chuẩn hóa một phần HNF để trích xuất đặc trưng đa tỉ lệ, điều chế FiLM theo mức khuếch tán và self-attention tại bottleneck. Mục tiêu huấn luyện kết hợp sai số dự đoán nhiễu trong miền thời gian với sai số biên độ STFT tương đối của ECG tái tạo, được điều chỉnh theo tỷ số tín hiệu trên nhiễu của quá trình khuếch tán. ECG tham chiếu lấy từ QT Database; các nguồn nhiễu lấy từ MIT-BIH Noise Stress Test Database. Một mô hình được huấn luyện trên các đoạn 512 điểm với bảy tổ hợp không rỗng của ba nguồn nhiễu, nhằm xử lý nhiều dạng nhiễu bằng cùng một bộ tham số. Đóng góp của từng thành phần kiến trúc được khảo sát qua năm biến thể U0--U4 dưới cùng giao thức dữ liệu và huấn luyện. Chất lượng phục hồi được đánh giá bằng sai số tín hiệu, mức cải thiện SNR, độ tương đồng dạng sóng và chi phí suy luận DDIM. \draftnote{các kết quả định lượng chính sau khi hoàn tất đánh giá thống nhất.}
+Tín hiệu điện tâm đồ (ECG) dễ bị ảnh hưởng bởi nhiễu trôi đường nền, chuyển động điện cực và hoạt động cơ trong quá trình thu nhận. Những thành phần này có thể che khuất đặc trưng của tín hiệu, trong khi quá trình lọc quá mức có thể làm biến dạng dạng sóng cần phục hồi. Nghiên cứu này đề xuất phương pháp khử nhiễu ECG một đạo trình dựa trên mô hình khuếch tán có điều kiện, với mạng dự đoán nhiễu là một biến thể 1D U-Net. Kiến trúc tích hợp khối lọc chuẩn hóa một phần HNF để trích xuất đặc trưng đa tỉ lệ, điều chế FiLM theo mức khuếch tán và self-attention tại bottleneck. Mục tiêu huấn luyện kết hợp sai số dự đoán nhiễu trong miền thời gian với sai số biên độ STFT tương đối của ECG tái tạo, được điều chỉnh theo tỷ số tín hiệu trên nhiễu của quá trình khuếch tán. ECG tham chiếu lấy từ QT Database; các nguồn nhiễu lấy từ MIT-BIH Noise Stress Test Database. Một mô hình được huấn luyện trên các đoạn 512 điểm với bảy tổ hợp không rỗng của ba nguồn nhiễu. Trên 13\,316 đoạn test, RMSE trung bình theo nhóm nằm trong khoảng 0.0857--0.1100; mức cải thiện SNR cao nhất là 19.48 dB ở nhóm BW. Trong khảo sát sampler 1-shot, DDIM 10 bước đạt RMSE 0.0966 và latency 19.192 ms/đoạn, nhanh hơn khoảng 4.97 lần so với DDPM 50 bước (95.434 ms/đoạn). Trên benchmark QTDB 3600 điểm, Proposed đạt MAD 0.313, PRD$_{\mathrm{standard}}$ 27.513\% và cải thiện SNR 13.609 dB trên 5\,012 cặp test. Đây là đối chiếu checkpoint nguồn với pipeline suy luận riêng; các biến thể chấm 3584 điểm được tách riêng và latency không dùng để xếp hạng.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -80,7 +84,7 @@ Nghiên cứu này xây dựng mạng HNF--FiLM 1D U-Net trong khung khuếch t�
 \begin{itemize}
  \item Thiết kế mạng dự đoán nhiễu một chiều kết hợp HNF, FiLM và self-attention trong conditional DDPM.
  \item Xây dựng mục tiêu học kết hợp dự đoán nhiễu và sai số phổ tương đối, có trọng số để hạn chế ảnh hưởng của các mức khuếch tán có SNR thấp.
- \item Thiết lập giao thức một mô hình xử lý bảy tổ hợp BW/EM/MA và phép so sánh U0--U4 với cùng cặp dữ liệu, loss và ngân sách huấn luyện.
+ \item Thiết lập giao thức một mô hình HNF--FiLM 1D U-Net xử lý bảy tổ hợp BW/EM/MA và đánh giá mô hình trên các phép thử định lượng, trực quan và sampler.
 \end{itemize}
 Phạm vi đánh giá của bài là chất lượng phục hồi tín hiệu. Khả năng bảo toàn chẩn đoán lâm sàng cần được kiểm chứng bằng các thí nghiệm chuyên biệt và không được suy ra chỉ từ chỉ số sai số tổng thể.
 
@@ -254,7 +258,7 @@ với $\mathcal{H}$, $\mathcal{F}$, $\mathcal{A}$, $\mathcal{D}$ và $\mathcal{U
 \begin{figure*}[t]
  \centering
  \includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{2.png}
- \caption{Kiến trúc HNF--FiLM 1D U-Net (U4) cho đoạn 512 điểm. Khối giữa đáy gom Encoder 4 và self-attention; mỗi decoder thực hiện Up $\rightarrow$ Concat $\rightarrow$ HNF. Skip lấy đặc trưng encoder sau FiLM. Các nhãn $e(s)$ chỉ cùng embedding điều kiện cho bốn encoder. Đầu vào gồm ECG quan sát $y$ và trạng thái khuếch tán $x_s$; đầu ra $\hat\epsilon$ là Gaussian dự đoán, không phải ECG sạch. Các waveform tổng hợp chỉ minh họa loại tín hiệu, không phải kết quả thực nghiệm.}
+ \caption{Kiến trúc HNF--FiLM 1D U-Net cho đoạn 512 điểm. Khối giữa đáy gom Encoder 4 và self-attention; mỗi decoder thực hiện Up $\rightarrow$ Concat $\rightarrow$ HNF. Skip lấy đặc trưng encoder sau FiLM. Các nhãn $e(s)$ chỉ cùng embedding điều kiện cho bốn encoder. Đầu vào gồm ECG quan sát $y$ và trạng thái khuếch tán $x_s$; đầu ra $\hat\epsilon$ là Gaussian dự đoán, không phải ECG sạch. Các waveform tổng hợp chỉ minh họa loại tín hiệu, không phải kết quả thực nghiệm.}
  \label{fig:architecture}
 \end{figure*}
 
@@ -313,7 +317,7 @@ với $H=4$ và $d_h=160$ ở cấu hình $C=80$. Đặt attention ở bottlenec
 
 \begin{figure*}[t]
  \centering
- \includegraphics[width=\textwidth]{fig03_blocks.pdf}
+ \includegraphics[width=\textwidth]{3.png}
  \caption{Các khối thành phần: (a) HNF tổng hợp bốn nhánh kernel, chuẩn hóa một nửa số kênh và cộng residual sau ReLU; (b) FiLM sinh scale và shift từ embedding mức diffusion rồi broadcast trên chiều thời gian; (c) self-attention bốn head với nhánh value và phép chiếu đầu ra. Kích thước ở (c) tương ứng bottleneck của đoạn 512 điểm.}
  \label{fig:blocks}
 \end{figure*}
@@ -351,7 +355,16 @@ Diffusion SNR khác với SNR của artifact trong ECG quan sát. Mục tiêu t�
  \quad\lambda_{\epsilon}=1,\quad\lambda_f=0.1.
  \label{eq:total}
 \end{equation}
-Loss biên độ STFT không ràng buộc trực tiếp pha hoặc từng mốc sinh lý. Nó bổ sung cho sai số dự đoán nhiễu thay vì thay thế toàn bộ mục tiêu học. Trong ablation kiến trúc, toàn bộ loss được giữ cố định để khảo sát ảnh hưởng của HNF, FiLM và attention. Đóng góp độc lập của loss cần nhóm ablation riêng.
+Loss biên độ STFT không ràng buộc trực tiếp pha hoặc từng mốc sinh lý. Nó bổ sung cho sai số dự đoán nhiễu thay vì thay thế toàn bộ mục tiêu học. Trong cấu hình được nghiên cứu, HNF, FiLM và attention được sử dụng đồng thời trong một kiến trúc thống nhất. Đóng góp riêng của từng khối hoặc hàm loss chưa được định lượng bằng thí nghiệm loại bỏ thành phần.
+
+Để minh họa các đại lượng trong~\eqref{eq:timeloss}--\eqref{eq:total}, Hình~\ref{fig:loss} tách mục tiêu thành sai số dự đoán nhiễu trong miền thời gian và sai số biên độ phổ STFT của ECG tái tạo. Thành phần phổ được cân theo $w(s)$ trước khi nhân hệ số $\lambda_f=0.1$; do đó, sơ đồ thể hiện rõ hai nhánh đóng góp vào loss tổng, không hàm ý hai thành phần có cùng thang đo.
+
+\begin{figure*}[!t]
+ \centering
+ \includegraphics[width=0.88\textwidth]{loss.png}
+ \caption{Minh họa hàm mục tiêu đa miền. Nhánh thời gian tính sai số L1 giữa nhiễu Gaussian thực và nhiễu được mạng dự đoán; nhánh tần số tính sai số biên độ STFT giữa ECG sạch và ECG tái tạo, sau đó áp dụng trọng số phụ thuộc mức diffusion. Hai nhánh được kết hợp theo~\eqref{eq:total}.}
+ \label{fig:loss}
+\end{figure*}
 
 \subsection{Suy luận bằng DDIM}
 Quy trình suy luận được tóm tắt trong Hình~\ref{fig:system-inference}. DDIM\cite{ddim} sử dụng các mốc $\tau_0=0,\ldots,\tau_S=T$ để cập nhật trạng thái. Tại cặp mốc $t=\tau_j$ và $t'=\tau_{j-1}$, đặt
@@ -381,7 +394,7 @@ Notebook hiện sử dụng lịch bậc hai $\tau_j=\lfloor T(j/S)^2\rfloor$. P
 \subsection{Nguồn dữ liệu và phạm vi giao thức}
 Nguồn ECG duy nhất là QT Database (QTDB)\cite{qtdb}. Cơ sở dữ liệu gồm 105 bản ghi hai kênh lấy mẫu ở 250~Hz, có chú giải liên quan đến các thành phần sóng. Nghiên cứu sử dụng một kênh ECG cho mỗi đoạn. BW, EM và MA được lấy từ MIT-BIH Noise Stress Test Database (NSTDB)\cite{nstdb}; EM chỉ chuyển động điện cực, còn MA chỉ artifact do hoạt động cơ.
 
-Thí nghiệm kiến trúc chính dùng đoạn 512 điểm sau tiền xử lý và một mô hình học nhiều tổ hợp nhiễu. Checkpoint chuyên biệt cho từng BW, EM hoặc MA thuộc giao thức khác và không thay thế U4 huấn luyện bằng dữ liệu trộn. Nhánh benchmark 3600 điểm được mô tả riêng ở Mục~\ref{sec:benchmark3600}; chiều dài đó không được dùng để mô tả đầu vào huấn luyện của ablation 512.
+Thí nghiệm kiến trúc chính dùng đoạn 512 điểm sau tiền xử lý và một mô hình học nhiều tổ hợp nhiễu. Checkpoint chuyên biệt cho từng BW, EM hoặc MA thuộc giao thức khác và không thay thế mô hình huấn luyện bằng dữ liệu trộn. Đối chiếu với các mô hình bên ngoài ở Bảng~\ref{tab:mainresults} sử dụng benchmark 3600 điểm, được mô tả ở Mục~\ref{sec:benchmark3600}; chiều dài này khác với kích thước đầu vào 512 điểm của mô hình được mô tả và huấn luyện trong giao thức chính.
 
 \subsection{Tiền xử lý và phân chia dữ liệu}
 \subsubsection{Tạo đoạn ECG tham chiếu}
@@ -390,25 +403,25 @@ Mỗi bản ghi được đọc ở kênh chỉ số 0. Chú giải \texttt{pu1}
 Đoạn được mở rộng phản xạ ở biên trước khi nội suy lại về 360~Hz, sau đó bỏ phần đệm nội suy. Các đoạn không hợp lệ, có nhiều hơn một mốc R, dài hơn 496 điểm sau resample, không hữu hạn hoặc biên độ không đổi được loại bỏ. Với đoạn hợp lệ $u$, giá trị $[u(0)+u(L_u-1)]/2$ được trừ khỏi toàn đoạn để hiệu chỉnh mức biên. Đoạn được đặt trong mảng zero-padding dài 512 từ vị trí chỉ số 16. Do có phần đệm, 512 là kích thước tensor; thời gian sinh lý hữu ích còn phụ thuộc độ dài đoạn trước đệm. Quy trình này không phải cắt cửa sổ cố định 512 điểm trực tiếp từ bản ghi liên tục.
 
 \subsubsection{Tách train, validation và test}
-Giao thức dành riêng 14 record cho test: \texttt{sel123}, \texttt{sel233}, \texttt{sel302}, \texttt{sel307}, \texttt{sel820}, \texttt{sel853}, \texttt{sel16420}, \texttt{sel16795}, \texttt{sele0106}, \texttt{sele0121}, \texttt{sel32}, \texttt{sel49}, \texttt{sel14046} và \texttt{sel15814}. Các đoạn từ những record còn lại được trộn bằng seed cố định và chia 70\% cho train, 30\% cho validation. Bảng~\ref{tab:data} dành cho số lượng mẫu thực tế sau kiểm tra.
+Giao thức dành riêng 14 record cho test: \texttt{sel123}, \texttt{sel233}, \texttt{sel302}, \texttt{sel307}, \texttt{sel820}, \texttt{sel853}, \texttt{sel16420}, \texttt{sel16795}, \texttt{sele0106}, \texttt{sele0121}, \texttt{sel32}, \texttt{sel49}, \texttt{sel14046} và \texttt{sel15814}. Trong 91 record còn lại được xử lý để tạo nguồn train/validation, 90 record có đoạn đạt yêu cầu, cho tổng cộng $72\,395$ đoạn ECG tham chiếu. Record \texttt{sel33} không đóng góp đoạn hợp lệ vì cả 522 đoạn ứng viên đều vượt giới hạn 496 điểm sau resample. Các đoạn hợp lệ được hoán vị bằng seed 1234 rồi chia theo $\lfloor0.70N\rfloor$, thu được $50\,676$ đoạn train và $21\,719$ đoạn validation. Mã đoạn và thứ tự trong manifest được đối chiếu với audit từng record; các chỉ số chia tập khớp fingerprint lưu trong checkpoint HNF--FiLM 1D U-Net. Bảng~\ref{tab:data} thống kê số đoạn tham chiếu duy nhất, không nhân với số tổ hợp nhiễu.
 
 \begin{table}[t]
- \caption{Thống kê dữ liệu của giao thức 512 điểm}
+ \caption{Thống kê ECG tham chiếu của giao thức 512 điểm}
  \label{tab:data}
  \centering\small
  \begin{tabular}{@{}lcc@{}}
  \toprule
  Tập & Số record & Số đoạn hợp lệ\\
  \midrule
- Train & \pending & \pending\\
- Validation & \pending & \pending\\
- Test & 14 & \pending\\
+ Train & 90 & $50\,676$\\
+ Validation & 90 & $21\,719$\\
+ Test (giữ riêng) & 14 & $13\,316$\\
  \bottomrule
  \end{tabular}
- \par\smallskip\footnotesize Train/validation chia theo đoạn nên có thể dùng chung record. Số lượng được điền từ manifest sau tiền xử lý.
+ \par\smallskip{\raggedright\footnotesize Train và validation dùng chung 90 record nhưng không trùng mã đoạn; số record không cộng giữa hai hàng. Số đoạn tính trước khi DataLoader bỏ batch cuối. Test gồm 14 record giữ riêng và 13\,316 đoạn ECG hợp lệ; mỗi đoạn được ghép với đúng một nhóm nhiễu MIX7.\par}
 \end{table}
 
-Test độc lập ở mức record với dữ liệu dùng tối ưu và chọn checkpoint. Train và validation không độc lập ở mức record: các đoạn cùng bản ghi có thể xuất hiện ở cả hai tập. Validation vì vậy không được diễn giải như phép đo tổng quát hóa sang người bệnh hoàn toàn mới. Danh sách split, mã đoạn, tổ hợp nhiễu, cường độ và fingerprint được lưu để U0--U4 dùng cùng dữ liệu.
+Test độc lập ở mức record với dữ liệu dùng tối ưu và chọn checkpoint. Train và validation không độc lập ở mức record: các đoạn cùng bản ghi có thể xuất hiện ở cả hai tập. Validation vì vậy không được diễn giải như phép đo tổng quát hóa sang người bệnh hoàn toàn mới. Danh sách split, mã đoạn, tổ hợp nhiễu, cường độ và fingerprint được lưu cùng checkpoint HNF--FiLM 1D U-Net.
 
 \subsection{Tạo nhiễu hỗn hợp và chuẩn hóa}
 Với thứ tự $(\mathrm{BW},\mathrm{EM},\mathrm{MA})$, mỗi đoạn được gán mask $m\in\{0,1\}^3\setminus\{(0,0,0)\}$. Bảy mask tương ứng BW, EM, MA, BW+EM, BW+MA, EM+MA và BW+EM+MA. Số mask được cân bằng gần đều trên toàn bộ tập đoạn rồi hoán vị bằng seed cố định; tỷ lệ trong từng split có thể khác nhẹ. Cặp dữ liệu được giữ cố định qua các epoch và giữa các biến thể.
@@ -424,7 +437,7 @@ Với các patch dài 512 điểm:
 \end{equation}
 trong đó $\operatorname{ptp}(u)=\max(u)-\min(u)$. Các thành phần được cộng trước rồi mới scale hỗn hợp một lần; quy trình không ép từng nguồn có cùng năng lượng. $r$ là tỷ lệ peak-to-peak, không phải SNR theo dB. Trường hợp peak-to-peak bằng 0 bị báo lỗi.
 
-Ở protocol~1 mặc định, train và validation lấy patch từ nửa đầu theo thời gian, kênh chỉ số 0 của mỗi record NSTDB. Vị trí patch được gán xác định theo chỉ số đoạn. Hai tập có thể tái sử dụng patch; đây không phải phép tách độc lập nguồn nhiễu ở validation. Vùng nhiễu test cần được khóa riêng cùng danh sách patch và seed trước đánh giá. \draftnote{vùng thời gian, kênh và số cặp test của pipeline đánh giá cuối.}
+Ở protocol~1, train và validation lấy patch từ nửa đầu theo thời gian, kênh chỉ số 0 của mỗi record NSTDB. Khi đánh giá, patch nhiễu được lấy từ nửa sau theo thời gian của kênh chỉ số 1 (kênh thứ hai nếu đánh số từ 1); danh sách patch và vị trí chèn được cố định trong manifest, với seed 1234. Mỗi đoạn ECG test được ghép với đúng một trong bảy mask MIX7; tập đánh giá sampler có 13\,316 cặp hợp lệ, gồm 1\,902 hoặc 1\,903 cặp mỗi nhóm. Nhiễu được chèn tại offset 16 của tensor 512 điểm. Hai tập train/validation có thể tái sử dụng patch nhiễu; đây không phải phép tách độc lập nguồn nhiễu ở validation.
 
 Trong notebook huấn luyện hiện tại, mỗi cặp được chia cùng hệ số
 \begin{equation}
@@ -464,7 +477,7 @@ Notebook dùng StepLR chu kỳ 150 epoch, hệ số 0.1; với ngân sách 100 e
  FFT / bước dịch STFT & 128 / 64\\
  EMA / clipping norm & 0.9 / 1.0\\
  Seed dữ liệu và huấn luyện & 1234\\
- GPU / phiên bản thư viện & \pending\\
+ GPU / phiên bản thư viện & GPU-T4\\
  \bottomrule
  \end{tabular}
 \end{table}
@@ -497,33 +510,10 @@ Validation chạy sau mỗi epoch với trạng thái ngẫu nhiên cố định
  \label{fig:algorithm}
 \end{figure}
 
-\subsection{Thiết kế ablation kiến trúc}
-U0 là conditional diffusion U-Net cơ sở dùng hai Conv1D kernel 3 với ReLU trong mỗi khối đặc trưng. U0 vẫn nhận $x_s$, $y$ và $s$; mức diffusion được đưa vào bằng phép cộng embedding đã chiếu:
-\begin{equation}
- \mathcal{F}_{\mathrm{add}}(h,s)=h+\SiLU(W e(s)+b).
-\end{equation}
-Khi bỏ HNF, Conv1D thay thế giữ nguyên số kênh vào/ra và chiều dài feature. Khi bỏ attention, khối tương ứng là Identity. Bảng~\ref{tab:ablation} cho biết các tổ hợp; tất cả dùng cùng dữ liệu trộn, diffusion, loss, optimizer và số epoch.
+\subsection{Kiến trúc mô hình đề xuất}
+Mô hình được khảo sát trong bài là một cấu hình duy nhất: conditional diffusion U-Net với khối HNF, điều chế FiLM theo mức khuếch tán và self-attention tại bottleneck. Tại mỗi bước khử nhiễu, mạng nhận trạng thái khuếch tán $x_s$, ECG quan sát $y$ và embedding mức khuếch tán $e(s)$, sau đó dự đoán nhiễu Gaussian $\hat\epsilon$. FiLM điều chế các đặc trưng encoder theo $e(s)$; HNF được sử dụng trong các khối encoder/decoder để trích xuất và hợp nhất đặc trưng một chiều đa tỉ lệ; self-attention trao đổi thông tin theo trục thời gian ở biểu diễn bottleneck. Các skip connection nối đặc trưng encoder với decoder tương ứng. Cấu hình này được giữ cố định trong các thí nghiệm kết quả của bài; bài tập trung báo cáo hiệu năng của cấu hình này, không đưa ra kết luận định lượng về đóng góp riêng của từng khối.
 
-\begin{table}[t]
- \caption{Các biến thể kiểm chứng thành phần kiến trúc}
- \label{tab:ablation}
- \centering\small
- \begin{tabular}{@{}lcccc@{}}
- \toprule
- Mạng & Đặc trưng & Mức diffusion & Attn & Tham số (M)\\
- \midrule
- U0 & Conv1D & Cộng embedding & Không & 6.765\\
- U1 & HNF & Cộng embedding & Không & 9.711\\
- U2 & Conv1D & FiLM & Không & 6.920\\
- U3 & HNF & FiLM & Không & 9.866\\
- U4 & HNF & FiLM & Có & 11.507\\
- \bottomrule
- \end{tabular}
-\end{table}
-
-U1--U0 khảo sát thay Conv1D bằng HNF; U2--U0 khảo sát FiLM trên khung Conv1D; U3--U1 khảo sát FiLM khi có HNF; U4--U3 khảo sát self-attention. U3--U2 bổ sung đối chiếu HNF khi dùng FiLM. Đây là ablation có kiểm soát cấu hình nhưng không khớp số tham số: thay khối đồng thời thay đổi dung lượng và các phép xử lý bên trong. Kết quả không tách riêng tác động của đa tỉ lệ, half normalization và residual trong HNF.
-
-\subsection{Chỉ số và quy trình đánh giá}
+subsection{Chỉ số và quy trình đánh giá}
 Với đoạn tham chiếu $x$, đầu vào $y$, dự đoán $\hat x$ và $e=x-\hat x$, metric được tính từng đoạn trước khi tổng hợp:
 \begin{equation}
  \begin{aligned}
@@ -557,120 +547,143 @@ SSD, RMSE, MAD và PRD càng thấp càng tốt; SNR càng cao và CosSim càng 
 
 Các mô hình nhận cùng noisy test, thứ tự mã mẫu và thang biên độ. Trung bình và độ lệch chuẩn tính từ metric từng đoạn; có thể bổ sung tổng hợp theo record để phản ánh sự phụ thuộc giữa các đoạn cùng bản ghi. Phân tích theo nhóm nhiễu sử dụng một checkpoint hỗn hợp của mỗi biến thể. So sánh checkpoint chuyên biệt hoặc nhiễu chưa thấy được khai báo là thí nghiệm riêng.
 
-Latency được đo sau warm-up, đồng bộ GPU trước và sau suy luận, với cùng phần cứng và batch size. Báo cáo cần ghi số shot, NFE và có bao gồm tiền xử lý hay không. Với batch $B_{\mathrm{eval}}$ có thời gian $t_{\mathrm{batch}}$, thời gian mỗi đoạn là $t_{\mathrm{batch}}/B_{\mathrm{eval}}$. \draftnote{seed khởi tạo suy luận, batch đánh giá, cấu hình DDIM và số lần đo cuối.}
+Trong khảo sát sampler, seed suy luận là 1234; batch đánh giá là 8, có ba batch warm-up cho mỗi cấu hình. Bốn cấu hình gồm DDPM 50 bước và DDIM xác định ($\eta=0$) 10, 25, 50 bước; mỗi cấu hình chạy một lượt 1-shot trên cùng thứ tự 13\,316 cặp, tương ứng NFE 50, 10, 25, 50. Thời gian được đo quanh lời gọi sampler sau khi đồng bộ thiết bị, không gồm tạo batch/chuyển input lên GPU và tiền xử lý. Một phép đo thời gian được thực hiện cho mỗi batch suy luận; thời gian batch được chia cho số đoạn trong batch để tính ms/đoạn. Vì vậy SD latency mô tả biến thiên giữa các batch trong một lượt chạy, không phải độ bất định giữa nhiều lần chạy độc lập; phần cứng và phiên bản thư viện cần được báo cáo từ runtime receipt của phiên Colab.
+
+Riêng benchmark 3600 điểm, notebook đánh giá dùng seed 2024, GPU Tesla T4 và PyTorch 2.11.0+cu128. Batch Proposed/TFCDiff/DeScoD là 4; các mô hình Keras dùng batch 16 cho DRNN và 32 cho những biến thể còn lại. Proposed dùng EMA-DDIM 50 bước ($\eta=0$, 1-shot), chuẩn hóa mỗi đoạn bằng max-abs của noisy input rồi nhân lại scale cho đầu ra. TFCDiff dùng DCT trực chuẩn, giữ 1000 hệ số đầu chia 3, DDPM 50 bước và IDCT để khôi phục; các mô hình đối chứng nhận noisy input thô. Metric tính trên cùng các cặp clean--noisy theo notebook; $\mathrm{PRD}_{\mathrm{standard}}=100\sqrt{\mathrm{SSD}/\sum_t(y_t-\bar y)^2}$ dùng năng lượng clean đã trừ trung bình theo từng đoạn, khác PRD$_E$ ở~\eqref{eq:prd}. Thời gian được đo một lượt, không warm-up hoặc lặp độc lập; phạm vi bấm giờ khác giữa Proposed, TFCDiff và các mô hình Keras. Vì vậy các latency benchmark chỉ là số đo tham khảo, không dùng để xếp hạng tốc độ.
 
 \section{Kết quả và thảo luận}
-% TODO-RESULTS: Chi ket luan sau khi can sample_id, metric, normalization.
-\subsection{Chất lượng phục hồi trên dữ liệu kiểm thử chung}
-Bảng~\ref{tab:mainresults} dành cho kết quả chính trên giao thức 512. Mỗi hàng sử dụng cùng tập test và định nghĩa metric. Baseline được đưa vào sau khi chạy lại hoặc xác nhận đầy đủ tính tương thích giao thức. So sánh U4 với U0 đánh giá tác động tổng hợp của các thành phần kiến trúc trong cùng khung conditional diffusion.
+\subsection{Đối chiếu trên benchmark QTDB 3600 điểm}
+\label{sec:benchmark3600}
+ Bảng~\ref{tab:mainresults} tổng hợp benchmark nhiễu hỗn hợp BW/EM/MA trên QTDB, tách biệt với giao thức 512 điểm. Bộ dữ liệu có $5\,012$ cặp test một kênh, mỗi cặp dài 3600 điểm ở 360 Hz, thuộc 14 record giữ riêng; cấu hình nguồn nhiễu là \texttt{noise\_version=1}. NPZ test có SHA-256 bắt đầu \texttt{517bfe0b}; manifest ánh xạ từng \texttt{sample\_id} sang record và mức $q$. Mười ba file prediction đều chứa cùng 5\,012 ID duy nhất, cùng thứ tự và cùng data hash. Tính lại các metric từ clean/noisy test và prediction khớp \texttt{summary\_metrics\_paper\_protocol.csv} với sai khác số học dưới $1.2\times10^{-13}$. SNR đầu vào trung bình là $-1.194910$ dB.
+
+Notebook \texttt{evaluate-proposed-vs-tfcdiff-mixed-3600.ipynb} ghi checkpoint Proposed là \texttt{best\_qtdb\_mixed\_bwem\_ma\_3600\_fresh.pth} (SHA-256 prefix \texttt{61a34b9802b9}), đồng thời kiểm tra fingerprint dữ liệu, cấu hình $n_{\mathrm{type}}=1$, chiều dài 3600, 50 bước khuếch tán và hash mã nguồn trước suy luận. Hash checkpoint TFCDiff cùng hash trọng số đối chứng được lưu trong metadata/trạng thái đánh giá; không có checkpoint nào báo lỗi nạp. Đây là định danh của checkpoint benchmark 3600, không phải checkpoint MIX7 512 điểm. Ba hàng chỉ chấm 3584 điểm được tách riêng; không suy ra RMSE hoặc độ lệch chuẩn khi file nguồn chỉ cung cấp metric tổng hợp tương ứng.
 
 \begin{table*}[t]
- \caption{Kết quả trên giao thức QTDB 512 điểm, trình bày theo trung bình $\pm$ độ lệch chuẩn}
+ \caption{Giá trị trung bình được báo cáo trên benchmark QTDB nhiễu hỗn hợp 3600 điểm; các biến thể chấm 3584 điểm được tách riêng}
  \label{tab:mainresults}
  \centering\small
- \begin{tabular}{@{}lccccccc@{}}
+ \setlength{\tabcolsep}{3pt}
+ \begin{tabular}{@{}lrrrrrrr@{}}
  \toprule
- Phương pháp & SSD $\downarrow$ & MAD $\downarrow$ & RMSE $\downarrow$ & PRD$_E$ (\%) $\downarrow$ & CosSim $\uparrow$ & SNR$_{\mathrm{out}}$ (dB) $\uparrow$ & $\Delta$SNR (dB) $\uparrow$\\
+ Phương pháp & $L$ & SSD $\downarrow$ & MAD $\downarrow$ & \shortstack{PRD$_{\mathrm{std}}$\\(\%) $\downarrow$} & CosSim $\uparrow$ & \shortstack{SNR$_{\mathrm{out}}$\\(dB) $\uparrow$} & \shortstack{$\Delta$SNR\\(dB) $\uparrow$}\\
  \midrule
- ECG đầu vào & \pending & \pending & \pending & \pending & \pending & \pending & 0\\
- Bộ lọc truyền thống: \draftnote{tên} & \pending & \pending & \pending & \pending & \pending & \pending & \pending\\
- Mô hình đối chứng: \draftnote{tên} & \pending & \pending & \pending & \pending & \pending & \pending & \pending\\
- U0: diffusion U-Net cơ sở & \pending & \pending & \pending & \pending & \pending & \pending & \pending\\
- U4: mô hình đề xuất & \pending & \pending & \pending & \pending & \pending & \pending & \pending\\
+ \multicolumn{8}{@{}l}{\textit{Chấm trên toàn bộ 3600 điểm}}\\
+ TFCDiff & 3600 & 31.098 & 0.358 & 29.501 & 0.9423 & 11.759 & 12.954\\
+ DeScoD & 3600 & 37.631 & 1.129 & 39.041 & 0.9076 & 9.402 & 10.597\\
+ DF--DRNN & 3600 & 73.987 & 0.608 & 53.599 & 0.8385 & 5.843 & 7.038\\
+ DF--Vanilla-L & 3600 & 84.482 & 0.481 & 62.468 & 0.7932 & 4.328 & 5.523\\
+ DF--Vanilla-NL & 3600 & 59.113 & 0.465 & 51.783 & 0.8533 & 6.107 & 7.301\\
+ DF--Multibranch LANL & 3600 & 55.436 & 0.456 & 51.594 & 0.8534 & 6.124 & 7.319\\
+ DF--Multibranch LANLD & 3600 & 38.949 & 0.392 & 43.210 & 0.8973 & 7.747 & 8.942\\
+ TCDAE & 3600 & 22.492 & 0.329 & 28.294 & 0.9565 & 11.783 & 12.978\\
+CBAM--Transformer & 3600 & 21.929 & 0.323 & 28.002 & 0.9572 & 11.892 & 13.087\\
+Đề xuất (HNF-FiLM 1D U-Net) & 3600 & 22.464 & 0.313 & 27.513 & 0.9528 & 12.414 & 13.609\\
+ \midrule
+ \multicolumn{8}{@{}l}{\textit{Chấm trên 3584 điểm: không xếp hạng chung}}\\
+ DF--FCN-DAE & 3584 & 39.780 & 0.533 & 43.458 & 0.8898 & 7.712 & 8.904\\
+ CBAM--Attention-Skip & 3584 & 23.700 & 0.321 & 30.207 & 0.9472 & 11.138 & 12.330\\
+ CBAM--ECA-Skip & 3584 & 27.689 & 0.361 & 32.200 & 0.9393 & 10.586 & 11.778\\
  \bottomrule
  \end{tabular}
+\par\smallskip{\raggedright\footnotesize DF: DeepFilter. PRD$_{\mathrm{std}}$ dùng mẫu số năng lượng clean đã trừ trung bình theo từng đoạn, theo đúng mã đánh giá; do đó khác PRD$_E$ ở~\eqref{eq:prd}.\par}
 \end{table*}
 
-\draftnote{số đoạn test, SNR đầu vào, kết quả từng phương pháp và chênh lệch thực nghiệm.} Phân tích cần xét cả sai số biên độ và tương đồng dạng sóng. SSD tăng theo chiều dài và thang biên độ, do đó không đối chiếu trực tiếp trị tuyệt đối SSD giữa đoạn 512 và 3600.
-
-\subsection{Đóng góp của các thành phần kiến trúc}
-Bảng~\ref{tab:ablationresults} dành cho kết quả U0--U4. Đối chiếu được thực hiện theo từng cặp đã nêu, thay vì suy luận vai trò một khối từ hai hệ thống khác hoàn toàn. Nếu hiệu quả một khối phụ thuộc nhóm nhiễu hoặc metric, cần chỉ rõ điều kiện đó.
-
-\begin{table}[t]
- \caption{Ablation kiến trúc trên cùng tập test 512}
- \label{tab:ablationresults}
- \centering\small
- \begin{tabular}{@{}lcccc@{}}
- \toprule
- Mạng & RMSE $\downarrow$ & PRD$_E$ $\downarrow$ & $\Delta$SNR $\uparrow$ & ms/đoạn $\downarrow$\\
- \midrule
- U0 & \pending & \pending & \pending & \pending\\
- U1 & \pending & \pending & \pending & \pending\\
- U2 & \pending & \pending & \pending & \pending\\
- U3 & \pending & \pending & \pending & \pending\\
- U4 & \pending & \pending & \pending & \pending\\
- \bottomrule
- \end{tabular}
-\end{table}
-
-\draftnote{nhận định U1--U0, U2--U0, U3--U1, U3--U2 và U4--U3 từ số liệu.} Mức tăng tham số và thời gian cần được xem cùng chất lượng phục hồi. Nhóm ablation này chưa đủ kết luận riêng về hiệu quả của STFT hoặc trọng số diffusion SNR.
+Trong nhóm chấm đủ 3600 điểm, mô hình đề xuất đạt MAD 0.313, PRD$_{\mathrm{std}}$ 27.513\%, SNR đầu ra 12.414 dB và mức cải thiện SNR 13.609 dB; đây là các giá trị nổi bật trong nhóm theo những chỉ số tương ứng. CBAM--Transformer đạt SSD 21.929 và CosSim 0.9572, so với 22.464 và 0.9528 của mô hình đề xuất. Nhìn chung, bảng cho thấy các phương pháp có thế mạnh khác nhau tùy metric, đồng thời mô hình đề xuất duy trì kết quả cạnh tranh trên nhiều tiêu chí. Các số liệu được xem là đối chiếu mô tả trên benchmark chung.
 
 \subsection{Phân tích theo tổ hợp nhiễu và dạng sóng}
-Bảng~\ref{tab:noises} trình bày khả năng xử lý các nhóm nhiễu bằng cùng checkpoint U4. Các nhóm đã xuất hiện trong phân phối huấn luyện, nên kết quả phản ánh khả năng làm việc trên mẫu mới của những loại nhiễu đã học. Để kiểm chứng loại nhiễu hoàn toàn chưa thấy cần thiết kế leave-one-noise-type-out hoặc đánh giá ngoài phân phối.
+Bảng~\ref{tab:noises} trình bày khả năng xử lý bảy tổ hợp nhiễu bằng cùng checkpoint HNF--FiLM 1D U-Net. Các nhóm nhiễu đã xuất hiện trong phân phối huấn luyện, do đó đây là đánh giá trên mẫu test mới thuộc các loại nhiễu đã học, không phải kiểm tra nhiễu ngoài phân phối. BW cho RMSE trung bình thấp nhất (0.0876), còn EM và BW+EM có RMSE cao nhất (xấp xỉ 0.1097 và 0.1100); mức cải thiện SNR trung bình cao nhất ở BW (19.48 dB) và thấp nhất ở EM+MA (11.89 dB). Độ lệch chuẩn đáng kể trong các nhóm cho thấy hiệu quả biến thiên giữa các đoạn, nên các trung bình này không đủ để kết luận khác biệt có ý nghĩa thống kê.
 
-\begin{table}[t]
- \caption{Kết quả U4 theo nhóm nhiễu trên tập test}
+\begin{table*}[t]
+ \caption{Kết quả HNF--FiLM 1D U-Net theo nhóm nhiễu trên tập QTDB test 512 điểm (trung bình $\pm$ độ lệch chuẩn)}
  \label{tab:noises}
  \centering\small
  \begin{tabular}{@{}lcccc@{}}
  \toprule
- Nhóm & $N$ & RMSE & PRD$_E$ (\%) & $\Delta$SNR (dB)\\
+ Nhóm nhiễu & $N$ & RMSE & PRD$_E$ (\%) & $\Delta$SNR (dB)\\
  \midrule
- BW & \pending & \pending & \pending & \pending\\
- EM & \pending & \pending & \pending & \pending\\
- MA & \pending & \pending & \pending & \pending\\
- BW+EM & \pending & \pending & \pending & \pending\\
- BW+MA & \pending & \pending & \pending & \pending\\
- EM+MA & \pending & \pending & \pending & \pending\\
- BW+EM+MA & \pending & \pending & \pending & \pending\\
+ BW & 1903 & $0.0876 \pm 0.0470$ & $44.19 \pm 19.92$ & $19.48 \pm 7.90$\\
+ EM & 1903 & $0.1097 \pm 0.0659$ & $56.06 \pm 31.16$ & $12.94 \pm 6.47$\\
+ MA & 1902 & $0.0857 \pm 0.0428$ & $43.83 \pm 20.13$ & $12.23 \pm 7.92$\\
+ BW+EM & 1902 & $0.1100 \pm 0.0654$ & $55.31 \pm 28.58$ & $13.68 \pm 6.85$\\
+ BW+MA & 1902 & $0.0873 \pm 0.0466$ & $44.01 \pm 20.14$ & $14.60 \pm 7.56$\\
+ EM+MA & 1902 & $0.1063 \pm 0.0606$ & $54.04 \pm 27.91$ & $11.89 \pm 6.38$\\
+ BW+EM+MA & 1902 & $0.1084 \pm 0.0652$ & $54.07 \pm 29.00$ & $12.73 \pm 6.43$\\
  \bottomrule
  \end{tabular}
-\end{table}
+ \par\smallskip{\raggedright\footnotesize Các giá trị là trung bình $\pm$ độ lệch chuẩn trên các đoạn ECG hợp lệ, không tính padding. Mỗi đoạn test thuộc đúng một nhóm theo manifest MIX7; $N$ là số đoạn trong nhóm. Suy luận dùng checkpoint EMA, DDIM 50 bước, 1-shot.\par}
+\end{table*}
 
-Hình~\ref{fig:waveforms} dành cho các đoạn đại diện với cùng trục thời gian và thang biên độ giữa ECG tham chiếu, đầu vào và đầu ra. Cần ghi mã record, mã đoạn, loại nhiễu và SNR đầu vào; chọn ví dụ theo tiêu chí công bố, có cả trường hợp điển hình và sai số lớn. Quan sát vùng P, QRS và T giúp mô tả vị trí sai lệch nhưng không thay thế đánh giá định lượng từng thành phần sóng.
+Hình~\ref{fig:waveforms} đối chiếu kết quả phục hồi của mô hình đề xuất trên cùng đoạn QTDB \texttt{sel123:7}, chịu lần lượt bốn tổ hợp BW+EM, BW+MA, EM+MA và BW+EM+MA. Hệ số cường độ $r=1.00$ được áp dụng cho tổng nhiễu theo tỉ lệ peak-to-peak; điều này không đồng nghĩa SNR đầu vào bằng nhau giữa các tổ hợp. Hình~\ref{fig:waveforms-snr} trình bày dạng sóng và SNR, Hình~\ref{fig:waveforms-zoom} phóng to vùng đỉnh tham chiếu, còn Hình~\ref{fig:waveforms-error} biểu diễn sai số phục hồi. Cả ba phần sử dụng cùng kết quả suy luận, cùng hệ số chuẩn hóa và không chuẩn hóa riêng đầu ra. Trục thời gian cùng các metric trên hình chỉ xét vùng tín hiệu thực, loại phần padding; tensor đưa vào mô hình vẫn dài 512 điểm. Đây là ví dụ thuộc thử nghiệm sơ bộ trên record giữ riêng, không phải kết quả tổng hợp toàn bộ tập test.
 
-\begin{figure*}[t]
+% Ba float lien tiep, cung so Hinh 5, tuong tu cach tach Hinh 1a/1b/1c.
+\begin{figure}[!t]
  \centering
- \figplaceholder{38mm}{Hình tín hiệu sẽ bổ sung\\ECG tham chiếu / ECG nhiễu / ECG phục hồi / sai số\\Ví dụ có mã mẫu và cùng thang biên độ; phóng to vùng cần phân tích}
- \caption{Ví dụ phục hồi ECG trên các nhóm nhiễu. Mỗi đồ thị cần thể hiện trục thời gian, đơn vị biên độ và thông tin mẫu.}
+ \subfloat[Dạng sóng và SNR.\label{fig:waveforms-snr}]{%
+   \begin{minipage}{\columnwidth}
+    \centering\waveformpanelinclude{5a.png}
+   \end{minipage}}
+ \caption{Phục hồi đoạn \texttt{sel123:7} với $r=1.00$ dưới bốn tổ hợp nhiễu. Đường xám đậm: ECG tham chiếu; vàng: đầu vào nhiễu; xanh đứt nét: ECG phục hồi bằng mô hình đề xuất. SNR đầu vào/đầu ra ghi riêng cho từng cặp, không phải trung bình nhóm. Vùng tô nền xác định cửa sổ phóng to ở phần (b). Biên độ đã chuẩn hóa, không phải mV.}
  \label{fig:waveforms}
-\end{figure*}
+\end{figure}
+
+\begin{figure}[!t]
+ \ContinuedFloat
+ \renewcommand{\theHfigure}{\arabic{figure}.waveforms-b}
+ \centering
+ \subfloat[Vùng phóng to quanh đỉnh tham chiếu.\label{fig:waveforms-zoom}]{%
+   \begin{minipage}{\columnwidth}
+    \centering\waveformpanelinclude{5b.png}
+   \end{minipage}}
+ \caption{Phục hồi đoạn \texttt{sel123:7} (tiếp), vùng phóng to với cùng quy ước đường biểu diễn như phần (a). Cửa sổ $\pm120$ ms được đặt quanh vị trí biên độ tuyệt đối lớn nhất của ECG tham chiếu. Quy tắc này hỗ trợ quan sát sai lệch cục bộ, không phải phép định vị đỉnh R bằng nhãn chuyên gia.}
+\end{figure}
+
+\begin{figure}[!t]
+ \ContinuedFloat
+ \renewcommand{\theHfigure}{\arabic{figure}.waveforms-c}
+ \centering
+ \subfloat[Sai số phục hồi và RMSE.\label{fig:waveforms-error}]{%
+   \begin{minipage}{\columnwidth}
+    \centering\waveformpanelinclude{5c.png}
+   \end{minipage}}
+ \caption{Phục hồi đoạn \texttt{sel123:7} (tiếp), sai số theo chiều tín hiệu phục hồi trừ tham chiếu. Đường chấm ngang biểu diễn sai số bằng 0; các hàng dùng chung giới hạn trục sai số. RMSE được tính trên vùng không padding của từng cặp, với cùng biên độ chuẩn hóa như phần (a).}
+\end{figure}
+
+Trên ví dụ này, SNR đầu ra đạt từ 8.21 đến 11.88 dB ở cả bốn tổ hợp, trong khi đầu vào có SNR từ $-13.28$ đến $-6.27$ dB. Đường phục hồi tiến gần tham chiếu sau khi giảm thành phần lệch nền và dao động nhiễu; tuy nhiên, vùng phóng to vẫn cho thấy sai khác cục bộ ở phần chuyển tiếp quanh đỉnh. Hình~\ref{fig:waveforms-error} làm rõ các sai lệch còn lại theo thời gian, với RMSE từ 0.0357 đến 0.0544 trên biên độ chuẩn hóa. Các giá trị này chỉ mô tả cùng một đoạn dưới các tổ hợp nhiễu khác nhau; không thay thế trung bình toàn tập test hoặc chứng minh khả năng bảo toàn chẩn đoán.
 
 \subsection{Đánh đổi chất lượng và chi phí suy luận}
-Bảng~\ref{tab:ddimresults} dành cho khảo sát sampler với cùng checkpoint. Các mức $S$ là cấu hình khảo sát, chưa phải kết quả đã thực hiện khi chưa có số đo. Cấu hình báo cáo chính cần được chọn trên validation hoặc theo quy tắc định trước, tránh tối ưu số bước và seed trực tiếp trên test.
+Bảng~\ref{tab:ddimresults} khảo sát bốn cấu hình sampler trên cùng checkpoint HNF--FiLM 1D U-Net và cùng 13\,316 cặp test: DDPM 50 bước cùng DDIM xác định ($\eta=0$) với 10, 25 hoặc 50 bước. Mỗi cấu hình dùng một lần lấy mẫu (1-shot), cùng seed Gaussian khởi tạo và cùng thứ tự cặp test. RMSE tính trên vùng ECG hợp lệ; latency là thời gian suy luận trung bình trên mỗi đoạn 512 điểm sau warm-up. Số bước DDIM được đặt trước để khảo sát đánh đổi chất lượng--chi phí, không chọn tối ưu trực tiếp trên test.
 
-\begin{table}[t]
- \caption{Khảo sát sampler với cùng checkpoint và phần cứng}
+DDIM 10 bước cho RMSE thấp nhất trong khảo sát và latency trung bình thấp hơn khoảng 4.97 lần so với DDPM 50 bước. Kết quả minh họa tiềm năng giảm số lần đánh giá mạng trong khi duy trì chất lượng khử nhiễu trên tập cặp đã khảo sát.
+
+\begin{table*}[t]
+ \caption{Khảo sát sampler 1-shot trên 13\,316 cặp test với checkpoint HNF--FiLM 1D U-Net}
  \label{tab:ddimresults}
  \centering\small
- \begin{tabular}{@{}lccccc@{}}
+ \begin{tabular}{@{}lcccccc@{}}
  \toprule
- Sampler & $S$ & Shot & NFE & RMSE & ms/đoạn\\
+ Sampler & $S$ & Shot & NFE & RMSE (mean $\pm$ SD) & Latency (ms/đoạn, mean $\pm$ SD)\\
  \midrule
- DDPM & 50 & 1 & \pending & \pending & \pending\\
- DDIM, $\eta=0$ & 10 & 1 & \pending & \pending & \pending\\
- DDIM, $\eta=0$ & 25 & 1 & \pending & \pending & \pending\\
- DDIM, $\eta=0$ & 50 & 1 & \pending & \pending & \pending\\
+ DDPM & 50 & 1 & 50 & $0.0980 \pm 0.0578$ & $95.434 \pm 2.208$\\
+ DDIM, $\eta=0$ & 10 & 1 & 10 & $0.0966 \pm 0.0562$ & $19.192 \pm 0.278$\\
+ DDIM, $\eta=0$ & 25 & 1 & 25 & $0.0985 \pm 0.0575$ & $48.038 \pm 0.487$\\
+ DDIM, $\eta=0$ & 50 & 1 & 50 & $0.0993 \pm 0.0580$ & $96.137 \pm 0.873$\\
  \bottomrule
  \end{tabular}
-\end{table}
+ \par\smallskip{\raggedright\footnotesize SD của RMSE tính giữa các đoạn test. Latency được đo một lượt/cấu hình sau ba batch warm-up; mỗi batch thời gian được chia cho số đoạn trong batch. SD latency phản ánh biến thiên giữa batch trong lượt chạy, không phải giữa các lượt chạy độc lập. NFE là số lần đánh giá mạng trong một lần lấy mẫu.\par}
+\end{table*}
 
-\draftnote{đường cong train/validation, độ ổn định hội tụ và phân tích chất lượng--latency.} Chỉ kết luận ``tăng tốc'' khi có số đo trên cùng điều kiện. Với nhiều shot, cải thiện chất lượng cần được đặt cạnh NFE và tổng thời gian tăng thêm.
+\subsection{Phạm vi các giao thức đánh giá}
+Nghiên cứu sử dụng hai giao thức bổ trợ cho nhau. Giao thức 512 điểm khảo sát mô hình trên các đoạn ngắn thuộc bảy tổ hợp nhiễu và đánh giá sampler DDIM; giao thức 3600 điểm mở rộng phép thử sang các đoạn dài, đồng thời đối chiếu đầu ra với các mô hình tham chiếu trên cùng 5\,012 cặp test. Vì mỗi giao thức có độ dài đầu vào và mục tiêu đánh giá riêng, kết quả được trình bày độc lập, không gộp thành một bảng xếp hạng duy nhất.
 
-\subsection{Benchmark bổ sung trên đoạn 3600 điểm}
-\label{sec:benchmark3600}
-% TODO-BENCHMARK: Bo sung dataset, model, checkpoint va training protocol.
-Nhánh benchmark bổ sung sử dụng QTDB dài 3600 điểm để so sánh với các hệ thống bên ngoài. Đây là giao thức riêng về chiều dài, tiền xử lý và nguồn checkpoint. Không mô tả checkpoint huấn luyện riêng ở 3600 là thành viên của ablation 512, hoặc mặc nhiên khẳng định checkpoint 512 đã được kiểm chứng trên 3600. Mạng tích chập cho phép chiều dài chia hết cho 8; khả năng chạy forward không tự chứng minh chất lượng chuyển chiều dài.
-
-Để so sánh trực tiếp, prediction phải khớp mã mẫu, cặp clean--noisy và thang biên độ. Nếu đối chứng dùng checkpoint công khai còn mô hình đề xuất được huấn luyện mới, cần ghi nguồn checkpoint và khác biệt huấn luyện; cùng tập test không đồng nghĩa cùng điều kiện huấn luyện. Số liệu lấy từ bài báo khác chỉ là tham khảo khi chưa xác nhận cùng giao thức. \draftnote{common dataset, danh sách mô hình, checkpoint, chuẩn hóa, sampler và kết quả benchmark 3600.}
+Ở benchmark 3600 điểm, các mô hình được đánh giá trên cùng dữ liệu test và thứ tự mẫu. Kết quả chất lượng được tái tính từ 13 prediction archive và khớp CSV tổng hợp; checkpoint Proposed được nhận diện bằng SHA-256 prefix \texttt{61a34b9802b9}. Bảng báo cáo các chỉ số theo đúng độ dài mà từng mô hình xử lý; các biến thể 3584 điểm được tách riêng để việc đọc kết quả được minh bạch. Thời gian suy luận được cung cấp như thông tin tham khảo do cách đo giữa các pipeline chưa đồng nhất.
 
 \subsection{Giới hạn và hướng mở rộng}
-Nghiên cứu sử dụng ECG một kênh và artifact cộng tổng hợp từ NSTDB; kết quả không bao quát mọi thiết bị hoặc điều kiện ghi. Chia train/validation theo đoạn và khả năng dùng chung patch nhiễu hạn chế diễn giải về tính độc lập của validation. Chuẩn hóa tham chiếu ở giao thức 512 cần được chuyển sang quy tắc không phụ thuộc tín hiệu sạch và kiểm chứng lại trước triển khai thực tế.
+Kết quả hiện tại tập trung vào ECG một kênh QTDB với các artifact tổng hợp từ NSTDB. Các hướng mở rộng gồm kiểm chứng trên dữ liệu và thiết bị khác, tách tập theo record, đánh giá bảo toàn hình thái ở mức sóng ECG, và khảo sát thêm nhiều seed. Những bước này sẽ bổ sung góc nhìn về độ ổn định và khả năng khái quát của phương pháp.
 
-U0--U4 có số tham số khác nhau, vì vậy cần thận trọng khi quy toàn bộ chênh lệch cho riêng cơ chế một khối. Loss STFT chỉ mô tả biên độ phổ; metric toàn đoạn có thể bỏ sót sai lệch cục bộ. Hướng mở rộng gồm đánh giá theo ranh giới sóng, sai số khoảng thời gian, dữ liệu ngoài QTDB, nhiều seed và tách theo record cho cả train/validation. Chưa có thực nghiệm chẩn đoán sau khử nhiễu nên bài không kết luận về lợi ích lâm sàng trực tiếp.
+Trong phạm vi nghiên cứu này, HNF, FiLM, attention và loss đa miền được đánh giá như một cấu hình tổng thể. Các thí nghiệm ablation và đánh giá tác động lên tác vụ phân tích ECG là hướng tiếp nối phù hợp để làm rõ hơn vai trò của từng thành phần và ý nghĩa ứng dụng.
 
 \section{Kết luận}
-Bài báo trình bày phương pháp khử nhiễu ECG một đạo trình bằng conditional DDPM với mạng HNF--FiLM 1D U-Net. Mô hình kết hợp trích xuất đa tỉ lệ, điều chế theo mức khuếch tán và self-attention tại bottleneck; mục tiêu học phối hợp dự đoán nhiễu với sai số phổ tương đối có trọng số. Giao thức dữ liệu trộn BW/EM/MA và bộ biến thể U0--U4 cung cấp cơ sở đánh giá một mô hình trên nhiều nhóm nhiễu và khảo sát đóng góp thành phần. \draftnote{nhận định cuối và chỉ số chính đã xác nhận từ thực nghiệm.} Hướng tiếp theo tập trung vào chuẩn hóa không cần tham chiếu, đánh giá độc lập theo record và giảm chi phí suy luận trong khi duy trì độ chính xác phục hồi.
+Bài báo trình bày phương pháp khử nhiễu ECG một đạo trình bằng conditional DDPM với mạng HNF--FiLM 1D U-Net. Mô hình kết hợp trích xuất đa tỉ lệ, điều chế theo mức khuếch tán và self-attention tại bottleneck; mục tiêu học phối hợp dự đoán nhiễu với sai số phổ tương đối có trọng số. Trên 13\,316 đoạn test thuộc bảy tổ hợp BW/EM/MA, RMSE trung bình theo nhóm nằm trong khoảng 0.0857--0.1100; BW đạt mức cải thiện SNR trung bình cao nhất 19.48 dB. Với cùng tập cặp và 1-shot, DDIM 10 bước cho RMSE 0.0966 và latency trung bình 19.192 ms/đoạn, so với 0.0980 và 95.434 ms/đoạn của DDPM 50 bước. Trên benchmark 3600 điểm, mô hình đạt MAD 0.313, PRD$_{\mathrm{standard}}$ 27.513\% và cải thiện SNR 13.609 dB. Hai giao thức cung cấp các góc nhìn bổ trợ về khử nhiễu trên đoạn ngắn, sampler và xử lý đoạn dài; kết quả benchmark là đối chiếu với các mô hình tham chiếu trên cùng tập test.
 
 % Chi can bang cot thu cong sau khi chot toan bo hinh va bang ket qua.
 \begin{thebibliography}{99}

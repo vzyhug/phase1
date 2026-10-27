@@ -1,0 +1,141 @@
+{
+  "experiment": "Table IV metrics stratified by existing q_test",
+  "data_file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\common_qtdb_mixed_bwem_ma_3600_ntype1.npz",
+  "data_sha256": "517bfe0b825fadb05f272e73c205508de034f8d3d403e384b1e1a4afb6c26a4f",
+  "source_notebook": "evaluate-proposed-vs-tfcdiff-mixed-3600.ipynb",
+  "requested_mode": "auto",
+  "inference_executed": false,
+  "test_samples": 5012,
+  "models": 13,
+  "bin_edges": [
+    0.2,
+    0.6,
+    1.0,
+    1.5,
+    2.0
+  ],
+  "intervals": [
+    "[0.2,0.6)",
+    "[0.6,1.0)",
+    "[1.0,1.5)",
+    "[1.5,2.0]"
+  ],
+  "bin_counts": [
+    1077,
+    1172,
+    1381,
+    1382
+  ],
+  "sd_ddof": 1,
+  "prd_definition": "100*sqrt(sum((prediction-clean)^2)/sum((clean-mean(clean))^2))",
+  "mad_definition": "max(abs(prediction-clean))",
+  "prediction_archives": [
+    {
+      "model": "TFCDiff",
+      "file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\results (4)\\tfcdiff_mixed_evaluation\\tfcdiff_predictions.npz",
+      "sha256": "ed9b3b5807b1a631592c107d88267fc9fc5c4d16249e718ed92eb819fcc91768",
+      "metric_length": 3600
+    },
+    {
+      "model": "DeScoD",
+      "file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\results (4)\\tfcdiff_mixed_evaluation\\descod_predictions.npz",
+      "sha256": "943c9506c6bbea3bb15d0dfba8f06ebe1cb27d4dfacb953be9d4082b8e8f5f63",
+      "metric_length": 3600
+    },
+    {
+      "model": "DeepFilter_DRNN",
+      "file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\results (4)\\tfcdiff_mixed_evaluation\\DeepFilter_DRNN_predictions.npz",
+      "sha256": "1d5bbdfe49f267d616049131f6f329b60e957893d21a96e5c45013e1f424dd8a",
+      "metric_length": 3600
+    },
+    {
+      "model": "DeepFilter_Vanilla_L",
+      "file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\results (4)\\tfcdiff_mixed_evaluation\\DeepFilter_Vanilla_L_predictions.npz",
+      "sha256": "579a8b55c5e4f1d71ea02264cfbace69a22bf47d0b88306bda72588369a29102",
+      "metric_length": 3600
+    },
+    {
+      "model": "DeepFilter_Vanilla_NL",
+      "file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\results (4)\\tfcdiff_mixed_evaluation\\DeepFilter_Vanilla_NL_predictions.npz",
+      "sha256": "069303d3a591cbf7567a2ee758af44c85a0546ced509ab5fc71695b7c96ede0a",
+      "metric_length": 3600
+    },
+    {
+      "model": "DeepFilter_Multibranch_LANL",
+      "file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\results (4)\\tfcdiff_mixed_evaluation\\DeepFilter_Multibranch_LANL_predictions.npz",
+      "sha256": "b36d0fc76a3fd6d6a59f4ab68c0034a8525291106316ed695b2eaf50dce85e7d",
+      "metric_length": 3600
+    },
+    {
+      "model": "DeepFilter_Multibranch_LANLD",
+      "file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\results (4)\\tfcdiff_mixed_evaluation\\DeepFilter_Multibranch_LANLD_predictions.npz",
+      "sha256": "90dbba45ffc18676947001b0b5d29d0482c95608fcae2ba52c28113895908653",
+      "metric_length": 3600
+    },
+    {
+      "model": "TCDAE",
+      "file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\results (4)\\tfcdiff_mixed_evaluation\\TCDAE_predictions.npz",
+      "sha256": "dd9eaabc6afab815eefc120cbf8989172cb6924b2cc1ab5ea3f7901843cdefea",
+      "metric_length": 3600
+    },
+    {
+      "model": "CBAM_Transformer_DAE",
+      "file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\results (4)\\tfcdiff_mixed_evaluation\\CBAM_Transformer_DAE_predictions.npz",
+      "sha256": "d8d117d7de5bce7dfb466d46c8e47f12e80042551bd78a272ed1cfe7d2ecd04a",
+      "metric_length": 3600
+    },
+    {
+      "model": "Proposed",
+      "file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\results (4)\\tfcdiff_mixed_evaluation\\proposed_predictions.npz",
+      "sha256": "6c848f660db1a924f13e36a6e4029574c3c14ca6474319fcaae5476c96f48b53",
+      "metric_length": 3600
+    },
+    {
+      "model": "DeepFilter_FCN_DAE",
+      "file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\results (4)\\tfcdiff_mixed_evaluation\\DeepFilter_FCN_DAE_predictions.npz",
+      "sha256": "7b1b572472475530d3db29a3e693c81eca220ff5d459d5bbc04ad939bd318742",
+      "metric_length": 3584
+    },
+    {
+      "model": "CBAM_Attention_Skip_DAE",
+      "file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\results (4)\\tfcdiff_mixed_evaluation\\CBAM_Attention_Skip_DAE_predictions.npz",
+      "sha256": "b953c8b11db7be3d97e987f07f670f623ca0b1a63c758d98c377bb9f423421b0",
+      "metric_length": 3584
+    },
+    {
+      "model": "CBAM_ECA_Skip_DAE",
+      "file": "E:\\nam4_hk1\\KLCN\\Phase1\\phase1\\results (4)\\tfcdiff_mixed_evaluation\\CBAM_ECA_Skip_DAE_predictions.npz",
+      "sha256": "750b7a506d299c8bc66395a87f810d93ee077a4280906ccbe7f3b5d779aec46e",
+      "metric_length": 3584
+    }
+  ],
+  "overall_reconciliation": [
+    {
+      "metric": "SSD",
+      "max_absolute_error": 7.105427357601002e-15
+    },
+    {
+      "metric": "MAD",
+      "max_absolute_error": 2.220446049250313e-16
+    },
+    {
+      "metric": "PRD",
+      "max_absolute_error": 3.552713678800501e-15
+    },
+    {
+      "metric": "CosSim",
+      "max_absolute_error": 1.1102230246251565e-16
+    },
+    {
+      "metric": "SNR_out",
+      "max_absolute_error": 1.7763568394002505e-15
+    },
+    {
+      "metric": "DeltaSNR",
+      "max_absolute_error": 1.7763568394002505e-15
+    }
+  ],
+  "python": "3.12.9",
+  "numpy": "2.5.1",
+  "pandas": "2.3.3"
+}

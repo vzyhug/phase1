@@ -1,0 +1,24 @@
+\begin{table}
+\caption{Output SNR (dB) (higher is better); mean $\pm$ sample SD. *: 3584 points; other rows: 3600 points.}
+\label{tab:intensity_snr_out}
+\begin{tabular}{lrrrr}
+\toprule
+Noise intensity q & 0.2-0.6 & 0.6-1.0 & 1.0-1.5 & 1.5-2.0 \\
+Model &  &  &  &  \\
+\midrule
+TFCDiff & 15.637 $\pm$ 3.717 & 13.050 $\pm$ 3.194 & 10.846 $\pm$ 3.365 & 8.554 $\pm$ 3.547 \\
+DeScoD & 12.208 $\pm$ 4.376 & 10.728 $\pm$ 3.883 & 8.673 $\pm$ 3.869 & 6.820 $\pm$ 3.657 \\
+DF--DRNN & 8.064 $\pm$ 2.371 & 6.886 $\pm$ 2.078 & 5.329 $\pm$ 1.971 & 3.741 $\pm$ 1.815 \\
+DF--Vanilla-L & 5.793 $\pm$ 1.756 & 5.171 $\pm$ 1.469 & 4.043 $\pm$ 1.345 & 2.757 $\pm$ 1.365 \\
+DF--Vanilla-NL & 8.555 $\pm$ 2.079 & 6.886 $\pm$ 1.931 & 5.441 $\pm$ 1.847 & 4.203 $\pm$ 1.741 \\
+DF--Multibranch LANL & 8.472 $\pm$ 2.146 & 6.940 $\pm$ 1.931 & 5.506 $\pm$ 1.777 & 4.220 $\pm$ 1.626 \\
+DF--Multibranch LANLD & 10.279 $\pm$ 2.056 & 8.641 $\pm$ 2.082 & 7.099 $\pm$ 2.053 & 5.663 $\pm$ 2.078 \\
+TCDAE & 14.834 $\pm$ 2.939 & 13.053 $\pm$ 2.753 & 11.078 $\pm$ 2.914 & 9.032 $\pm$ 3.057 \\
+CBAM--Transformer & 14.957 $\pm$ 2.900 & 13.216 $\pm$ 2.743 & 11.186 $\pm$ 2.911 & 9.086 $\pm$ 3.131 \\
+Proposed (HNF--FiLM 1D U-Net) & 16.141 $\pm$ 3.181 & 13.847 $\pm$ 3.167 & 11.543 $\pm$ 3.569 & 9.164 $\pm$ 4.072 \\
+DF--FCN-DAE * & 9.124 $\pm$ 2.530 & 8.465 $\pm$ 2.440 & 7.521 $\pm$ 2.434 & 6.166 $\pm$ 2.392 \\
+CBAM--Attention-Skip * & 13.701 $\pm$ 2.777 & 12.378 $\pm$ 2.679 & 10.584 $\pm$ 2.874 & 8.643 $\pm$ 3.047 \\
+CBAM--ECA-Skip * & 13.437 $\pm$ 2.881 & 11.771 $\pm$ 2.780 & 9.945 $\pm$ 2.842 & 8.001 $\pm$ 2.812 \\
+\bottomrule
+\end{tabular}
+\end{table}

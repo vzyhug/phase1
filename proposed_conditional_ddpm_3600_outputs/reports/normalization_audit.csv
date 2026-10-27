@@ -1,0 +1,3 @@
+split,scale_min,scale_median,scale_max
+train,0.3985666,3.034289,12.159268
+validation,0.5258795,3.7563794,18.790134

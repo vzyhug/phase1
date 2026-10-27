@@ -46,6 +46,8 @@ def main():
     assert diffusion_source == ''.join(training['cells'][8]['source'])
     assert preprocessing == ''.join(training['cells'][10]['source'])
     assert 'EXPORT_FILES = False' in '\n'.join(cells)
+    assert 'EXPORT_COMBINED = False' in '\n'.join(cells)
+    assert 'SHOW_COMBINED_OVERVIEW = False' in '\n'.join(cells)
     assert 'files.download' not in '\n'.join(cells)
     assert 'files.upload()' in '\n'.join(cells)
 
@@ -133,18 +135,65 @@ def main():
         assert np.isclose(axes[0, 0].lines[0].get_xdata()[-1], 299/360)
         figure.savefig(qa / f'fixture_{"gray" if gray else "color"}.png', dpi=140)
         plt.close(figure)
-    # Real export tested on the labelled fixture into temp only; no PDF authoring.
-    figure = runtime.make_waveform_figure(clean, noisy, clean, metrics,
-                                           'QA_ONLY:0', ('BW',), False)
+    # Independent one-column panels: same arrays, metrics, axis limits and groups.
+    panel_figures = {}
+    arrays_before = [a.copy() for a in (clean, noisy, fixture_prediction)]
+    for name, panel in (('5a', 'snr'), ('5b', 'zoom'), ('5c', 'error')):
+        figure = runtime.make_waveform_panel(clean, noisy, fixture_prediction,
+            fixture_metrics, 'QA_ONLY:0', ('BW+EM', 'BW+MA', 'EM+MA', 'BW+EM+MA'), panel)
+        assert len(figure.axes) == 4
+        assert np.isclose(figure.get_size_inches()[0], 3.5)
+        assert figure.get_size_inches()[1] < 6
+        assert len({tuple(ax.get_ylim()) for ax in figure.axes}) == 1
+        if panel == 'snr':
+            amplitude_limits = figure.axes[0].get_ylim()
+            assert all(len(ax.lines) == 3 for ax in figure.axes)
+        elif panel == 'zoom':
+            assert figure.axes[0].get_ylim() == amplitude_limits
+            assert all(len(ax.lines) == 3 for ax in figure.axes)
+        else:
+            assert all(len(ax.lines) == 2 for ax in figure.axes)
+        figure.canvas.draw()
+        figure.savefig(qa / f'{name}_fixture.png', dpi=160)
+        panel_figures[name] = figure
+    assert all(np.array_equal(before, after) for before, after in
+               zip(arrays_before, (clean, noisy, fixture_prediction)))
+    # Real export tested on QA fixture into temp only; no PDF authoring.
     with redirect_stdout(StringIO()):
-        runtime.export_results(qa / 'export', figure, clean, noisy, clean, metrics,
+        runtime.export_results(qa / 'export', panel_figures, clean, noisy, clean, metrics,
                                {'scope': 'QA fixture, NOT research results'})
-    plt.close(figure)
+    for figure in panel_figures.values():
+        plt.close(figure)
+    assert all((qa/'export'/f'{name}.{ext}').is_file()
+               for name in ('5a', '5b', '5c') for ext in ('png', 'svg'))
+    assert not (qa/'export/5.png').exists()
     with np.load(qa / 'export/fig05_predictions.npz', allow_pickle=False) as saved:
         assert saved['pair_id'].tolist() == manifest.pair_id.tolist()
         assert np.array_equal(saved['denoised'], clean)
+    # Execute all revised presentation/export cells as a live Colab session would.
+    # No changes to checkpoint, data preparation or inference are required.
+    from IPython.display import Image
+    captures = []
+    def capture_display(item):
+        if isinstance(item, Image):
+            captures.append(item.data)
+    scope = dict(runtime.__dict__)
+    scope.update({'CLEAN': clean, 'NOISY': noisy, 'DENOISED': fixture_prediction,
+                  'METRICS': fixture_metrics, 'CLEAN_META': clean_meta,
+                  'PREVIEW_SAMPLE_ID': None, 'GRAYSCALE': False, 'PREVIEW_DPI': 160,
+                  'FIGURE_GROUPS': ('BW+EM', 'BW+MA', 'EM+MA', 'BW+EM+MA'),
+                  'NOISE_GROUPS': groups, 'display': capture_display})
+    start = next(i for i, source in enumerate(cells) if 'def make_waveform_figure' in source)
+    with redirect_stdout(StringIO()):
+        for source in cells[start:]:
+            exec(source, scope)
+    assert len(captures) == 3, 'Default presentation must show exactly three panels'
+    assert not scope['EXPORT_FILES'] and not scope['EXPORT_COMBINED']
+    for name, image in zip(('5a', '5b', '5c'), captures):
+        (qa / f'{name}_notebook_fixture.png').write_bytes(image)
     print('PASS: syntax, exact U4 source/sampler/preprocessing, real EMA strict load + shape,')
-    print('held-out/noise split, sum-then-scale MIX7, metrics regions, plotting and export fixtures.')
+    print('held-out/noise split, MIX7, metric regions, three standalone panels,')
+    print('presentation cells and optional exports; no inference changes.')
     print('Fixture images for layout QA only:', qa)
     print('NOT RUN: real PhysioNet data preparation / DDIM quality / Colab end-to-end.')
 

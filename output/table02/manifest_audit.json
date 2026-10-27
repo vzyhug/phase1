@@ -1,0 +1,52 @@
+{
+  "source_sha256": {
+    "train_metadata_full.csv": "110304907a7c6aad169df541fe3b1b3c7e0c69e439d31ff1596bd88784597fba",
+    "train_validation_split.csv": "c0e8426a07b71e381b9be76e6847fc2ed82e3ce63fc093092c0c93bc24b4af63",
+    "train_record_audit.csv": "f0fbec57afab5fd69f645cecf85dc2c8960d27306a22b0fe38311eaed8e12db7"
+  },
+  "checkpoint_name": "best_u4_mix7_protocol1_mixed512_100ep_v1.pth",
+  "checkpoint_sha256": "fde19b8194545a74f2609ab06ca53b34ba2b2f8911f5ebef143d31893f6e1576",
+  "training_pool_records_processed": 91,
+  "training_pool_records_with_accepted_segments": 90,
+  "training_pool_accepted_segments": 72395,
+  "train": {
+    "records_with_segments": 90,
+    "segments": 50676
+  },
+  "validation": {
+    "records_with_segments": 90,
+    "segments": 21719
+  },
+  "train_validation_shared_records": 90,
+  "train_validation_shared_segment_ids": 0,
+  "test": {
+    "reserved_records": 14,
+    "accepted_segments": null,
+    "status": "not available in the three supplied training manifests"
+  },
+  "zero_accepted_records": [
+    {
+      "record_id": "sel33",
+      "p_onsets": 523,
+      "candidate_intervals": 522,
+      "rejected_short_interval": 0,
+      "rejected_multiple_r": 0,
+      "rejected_length": 522,
+      "rejected_nonfinite_or_flat": 0,
+      "min_resampled_length": 539,
+      "max_resampled_length": 1251,
+      "accepted_segments": 0
+    }
+  ],
+  "candidate_intervals": 81463,
+  "rejected_segments_by_reason": {
+    "rejected_short_interval": 275,
+    "rejected_multiple_r": 6355,
+    "rejected_length": 2437,
+    "rejected_nonfinite_or_flat": 1
+  },
+  "split_rule": "RandomState(1234), floor(0.70*N); Linux int64 fingerprints matched",
+  "checks": "IDs/order/nulls/record membership/audit reconciliation/split hashes passed",
+  "grain": "unique clean ECG segments, not sevenfold noise combinations or batches",
+  "limitation": "No train_clean_full.npy supplied; clean waveform fingerprint not recomputed."
+}

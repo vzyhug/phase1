@@ -362,11 +362,85 @@ def show_figure(fig, dpi=150):
     plt.close(fig)
 
 
-def export_results(directory, fig, clean, noisy, prediction, metrics, provenance):
+def make_waveform_panel(clean, noisy, prediction, metrics, sample_id, groups,
+                        panel='snr', grayscale=False, width=3.5, row_height=1.18):
+    """One independently exportable, single-column panel; never resample predictions."""
+    titles = {'snr': '(a) Input and restoration — SNR',
+              'zoom': '(b) Reference-peak zoom (±120 ms)',
+              'error': '(c) Restoration error'}
+    if panel not in titles or not groups:
+        raise ValueError("panel phải là 'snr', 'zoom' hoặc 'error'; groups không được rỗng.")
+    indices = []
+    for group in groups:
+        found = metrics.index[(metrics.sample_id == sample_id) & (metrics.noise_group == group)]
+        if len(found) != 1:
+            raise ValueError(f'Cần đúng một cặp: {sample_id}/{group}')
+        indices.append(int(found[0]))
+    fig, axes = plt.subplots(len(indices), 1, squeeze=False,
+                             figsize=(width, 0.6+row_height*len(indices)),
+                             layout='constrained')
+    axes = axes[:, 0]
+    colors = {'clean': '#222222', 'noisy': '#9b9b9b' if grayscale else '#b78d31',
+              'pred': '#555555' if grayscale else '#156c9c'}
+    arrays, errors = [], []
+    for index in indices:
+        row = metrics.loc[index]
+        region = slice(int(row.insert_offset), int(row.insert_offset+row.unpadded_length))
+        arrays.extend(a[index, region] for a in (clean, noisy, prediction))
+        errors.append(prediction[index, region]-clean[index, region])
+    lo, hi = min(float(a.min()) for a in arrays), max(float(a.max()) for a in arrays)
+    margin = max((hi-lo)*0.08, 0.05)
+    error_limit = max(max(float(np.max(np.abs(e))) for e in errors)*1.1, 0.05)
+    for ax, index in zip(axes, indices):
+        row = metrics.loc[index]
+        offset, count = int(row.insert_offset), int(row.unpadded_length)
+        region = slice(offset, offset+count)
+        x, y, p = [a[index, region] for a in (clean, noisy, prediction)]
+        t = np.arange(count)/float(row.sampling_rate)
+        anchor = int(np.argmax(np.abs(x)))  # NOT an annotated R fiducial
+        half = int(round(0.12*row.sampling_rate))
+        left, right = max(0, anchor-half), min(count, anchor+half+1)
+        if panel in ('snr', 'zoom'):
+            ax.plot(t, y, color=colors['noisy'], lw=0.75, label='Noisy')
+            ax.plot(t, x, color=colors['clean'], lw=1.0, label='Reference')
+            ax.plot(t, p, color=colors['pred'], lw=0.9, ls='--', label='Restored')
+            ax.set_ylim(lo-margin, hi+margin)
+            if panel == 'snr':
+                ax.axvspan(t[left], t[right-1], color='#777777', alpha=0.1, lw=0)
+                title = (f'{row.noise_group} | SNR in/out: '
+                         f'{row.snr_in_db_valid:.2f}/{row.snr_out_db_valid:.2f} dB')
+            else:
+                ax.set_xlim(t[left], t[right-1])
+                title = str(row.noise_group)
+        else:
+            ax.plot(t, p-x, color=colors['pred'], lw=0.85)
+            ax.axhline(0, color='#666666', lw=0.6, ls=':')
+            ax.set_ylim(-error_limit, error_limit)
+            title = f'{row.noise_group} | RMSE = {row.rmse_valid:.4f}'
+        ax.set_title(title, fontsize=7.3, loc='left', pad=3)
+        ax.grid(alpha=0.15)
+        ax.spines[['top', 'right']].set_visible(False)
+        ax.tick_params(labelsize=7, pad=2)
+    if panel in ('snr', 'zoom'):
+        axes[0].legend(loc='upper right', fontsize=6.3, frameon=False,
+                       ncol=3, handlelength=1.8, columnspacing=0.9)
+    fig.supxlabel('Time (s)', fontsize=8)
+    fig.supylabel('Normalized amplitude' if panel != 'error' else 'Restored − reference', fontsize=8)
+    level = metrics.loc[indices[0], 'noise_level_r']
+    fig.suptitle(f'{titles[panel]}\n{sample_id} | r={level:.2f} | valid region, not mV', fontsize=8)
+    return fig
+
+
+def export_results(directory, figures, clean, noisy, prediction, metrics, provenance):
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    fig.savefig(directory / '5.png', dpi=600, facecolor='white')
-    fig.savefig(directory / '5.svg', facecolor='white')
+    if not {'5a', '5b', '5c'}.issubset(figures):
+        raise ValueError('Cần đủ ba hình 5a, 5b, 5c trước khi xuất.')
+    for name, fig in figures.items():
+        if name not in ('5a', '5b', '5c', '5'):
+            raise ValueError(f'Tên hình không hợp lệ: {name}')
+        fig.savefig(directory / f'{name}.png', dpi=600, facecolor='white')
+        fig.savefig(directory / f'{name}.svg', facecolor='white')
     np.savez_compressed(directory / 'fig05_predictions.npz', clean=clean,
                         noisy=noisy, denoised=prediction,
                         pair_id=metrics.pair_id.to_numpy(dtype=str))
