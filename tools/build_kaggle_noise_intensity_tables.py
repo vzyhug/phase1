@@ -412,6 +412,9 @@ print('Complete: 7 metric tables × 13 models × 4 intensity bins.')
 print('Results:', TABLE_OUT)
 print('Download:', archive)
 ''')
+from noise_intensity_curve_cells import curve_cells
+cells.extend(curve_cells())
+
 md('''
 ## Takeaways
 
