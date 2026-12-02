@@ -9,20 +9,21 @@
 \citation{descod}
 \citation{thakor1991}
 \citation{bwcomparison}
-\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{section.1}\protected@file@percent }
 \citation{chiang2019}
 \citation{deepfilter}
 \citation{fgdae}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{1}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Traditional Filtering Methods}{1}{subsection.2.1}\protected@file@percent }
 \citation{ddpm}
 \citation{ddim}
 \citation{descod}
+\citation{tfcdiff}
 \citation{unet}
 \citation{hinet}
 \citation{film}
 \citation{attention}
 \citation{ddpm}
-\@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{section.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Traditional Filtering Methods}{2}{subsection.2.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Deep Learning Models for ECG Denoising}{2}{subsection.2.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-C}}Diffusion and Feature Representation Mechanisms}{2}{subsection.2.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {III}Proposed Method}{2}{section.3}\protected@file@percent }
@@ -37,89 +38,79 @@
 \newlabel{eq:prediction}{{6}{2}{Forward Diffusion}{equation.6}{}}
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-B}2}ECG Estimation and the Reverse Process}{2}{subsubsection.3.2.2}\protected@file@percent }
 \newlabel{eq:x0}{{7}{2}{ECG Estimation and the Reverse Process}{equation.7}{}}
-\newlabel{fig:system-data}{{1a}{3}{Problem Statement and System Overview}{subfigure.1.1}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces System workflow, data preparation phase. Reference ECGs from QTDB and mixed BW/EM/MA artifacts from NSTDB form the $(x_0,y)$ pairs. The two signals share the same normalization factor; the split, mask, noise level, and sample code are fixed for reproducibility.}}{3}{figure.1}\protected@file@percent }
-\newlabel{fig:system}{{1}{3}{System workflow, data preparation phase. Reference ECGs from QTDB and mixed BW/EM/MA artifacts from NSTDB form the $(x_0,y)$ pairs. The two signals share the same normalization factor; the split, mask, noise level, and sample code are fixed for reproducibility}{figure.1}{}}
-\@writefile{lof}{\contentsline {subfigure}{\numberline{(a)}{\ignorespaces {Preparing reference--noisy ECG data pairs.}}}{3}{subfigure.1.1}\protected@file@percent }
-\newlabel{fig:system-training}{{1b}{3}{Problem Statement and System Overview}{subfigure.1.2}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces System workflow (continued), training section. The network takes the diffusion state, observed ECG, and diffusion level as inputs to predict Gaussian noise. The loss combines the prediction error and the STFT magnitude error of the reconstructed ECG. Checkpoints are selected based on the validation loss; side branches represent conditions, the path to the loss, and weight updates.}}{3}{figure.1.system-b}\protected@file@percent }
-\@writefile{lof}{\contentsline {subfigure}{\numberline{(b)}{\ignorespaces {Training the conditional diffusion model.}}}{3}{subfigure.1.2}\protected@file@percent }
-\newlabel{fig:system-inference}{{1c}{4}{Problem Statement and System Overview}{subfigure.1.3}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces System workflow (continued), inference phase. Starting from an initial Gaussian distribution, DDIM iteratively predicts and updates the state using the same observed ECG as input until a recovery signal is obtained. The Gaussian diffusion differs from BW/EM/MA artifacts added to the ECG; signals in the model branch are represented in the normalized domain.}}{4}{figure.1.system-c}\protected@file@percent }
-\@writefile{lof}{\contentsline {subfigure}{\numberline{(c)}{\ignorespaces {ECG reconstruction using DDIM sampling.}}}{4}{subfigure.1.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-C}}HNF--FiLM 1D U-Net Architecture}{4}{subsection.3.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-C}1}Overall Structure}{4}{subsubsection.3.3.1}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Feature dimensions for input $L=3600$}}{4}{table.1}\protected@file@percent }
-\newlabel{tab:architecture}{{I}{4}{Feature dimensions for input $L=3600$}{table.1}{}}
-\newlabel{eq:unet}{{11}{4}{Overall Structure}{equation.11}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-C}2}Architectural Building Blocks}{4}{subsubsection.3.3.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{\numberline {\mbox  {III-C}2a}Multi-Scale HNF Block}{4}{paragraph.3.3.2.1}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces HNF--FiLM 1D U-Net architecture. The schematic retains illustrative 512-point labels; the 3600-point benchmark dimensions are given in Table~\ref {tab:architecture}. The bottom central block combines Encoder 4 and self-attention; each decoder performs Up $\rightarrow $ Concat $\rightarrow $ HNF. Skip connections use encoder features after FiLM. The labels $e(s)$ denote the same conditioning embedding for all four encoders. Inputs are the observed ECG $y$ and diffusion state $x_s$; the output $\hat  \epsilon $ is predicted Gaussian noise, rather than a clean ECG. Synthetic waveforms illustrate signal types and are not experimental results.}}{5}{figure.2}\protected@file@percent }
-\newlabel{fig:architecture}{{2}{5}{HNF--FiLM 1D U-Net architecture. The schematic retains illustrative 512-point labels; the 3600-point benchmark dimensions are given in Table~\ref {tab:architecture}. The bottom central block combines Encoder 4 and self-attention; each decoder performs Up $\rightarrow $ Concat $\rightarrow $ HNF. Skip connections use encoder features after FiLM. The labels $e(s)$ denote the same conditioning embedding for all four encoders. Inputs are the observed ECG $y$ and diffusion state $x_s$; the output $\hat \epsilon $ is predicted Gaussian noise, rather than a clean ECG. Synthetic waveforms illustrate signal types and are not experimental results}{figure.2}{}}
-\newlabel{eq:multiscale}{{12}{5}{Multi-Scale HNF Block}{equation.12}{}}
-\newlabel{eq:in}{{13}{5}{Multi-Scale HNF Block}{equation.13}{}}
-\newlabel{eq:hnf}{{14}{5}{Multi-Scale HNF Block}{equation.14}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces System workflow for ECG denoising: (a) preparation of reference--noisy ECG pairs, (b) conditional diffusion training, and (c) conditional DDIM reconstruction.}}{3}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:system}{{1}{3}{System workflow for ECG denoising: (a) preparation of reference--noisy ECG pairs, (b) conditional diffusion training, and (c) conditional DDIM reconstruction}{figure.caption.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-C}}HNF--FiLM 1D U-Net Architecture}{3}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-C}1}Overall Structure}{3}{subsubsection.3.3.1}\protected@file@percent }
+\newlabel{eq:unet}{{11}{3}{Overall Structure}{equation.11}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-C}2}Architectural Building Blocks}{3}{subsubsection.3.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{\numberline {\mbox  {III-C}2a}Multi-Scale HNF Block}{3}{paragraph.3.3.2.1}\protected@file@percent }
+\newlabel{eq:multiscale}{{12}{3}{Multi-Scale HNF Block}{equation.12}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Multiscale HNF--FiLM U-Net for 3600-sample ECG segments. Encoder dimensions are $80\times 3600$, $160\times 1800$, $320\times 900$, and $640\times 450$. Each decoder upsamples, concatenates the matching encoder features after FiLM, and applies HNF. The final output is Gaussian noise with shape $1\times 3600$. Dashed blue arrows denote skips; gold arrows carry the shared diffusion-level embedding.}}{4}{figure.caption.3}\protected@file@percent }
+\newlabel{fig:architecture}{{2}{4}{Multiscale HNF--FiLM U-Net for 3600-sample ECG segments. Encoder dimensions are $80\times 3600$, $160\times 1800$, $320\times 900$, and $640\times 450$. Each decoder upsamples, concatenates the matching encoder features after FiLM, and applies HNF. The final output is Gaussian noise with shape $1\times 3600$. Dashed blue arrows denote skips; gold arrows carry the shared diffusion-level embedding}{figure.caption.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Feature dimensions for input $L=3600$}}{4}{table.caption.2}\protected@file@percent }
+\newlabel{tab:architecture}{{I}{4}{Feature dimensions for input $L=3600$}{table.caption.2}{}}
+\newlabel{eq:in}{{13}{4}{Multi-Scale HNF Block}{equation.13}{}}
+\newlabel{eq:hnf}{{14}{4}{Multi-Scale HNF Block}{equation.14}{}}
+\@writefile{toc}{\contentsline {paragraph}{\numberline {\mbox  {III-C}2b}Conditioning with FiLM}{4}{paragraph.3.3.2.2}\protected@file@percent }
 \citation{ddim}
-\@writefile{toc}{\contentsline {paragraph}{\numberline {\mbox  {III-C}2b}Conditioning with FiLM}{6}{paragraph.3.3.2.2}\protected@file@percent }
-\newlabel{eq:film}{{17}{6}{Conditioning with FiLM}{equation.17}{}}
-\@writefile{toc}{\contentsline {paragraph}{\numberline {\mbox  {III-C}2c}Self-Attention at the Bottleneck}{6}{paragraph.3.3.2.3}\protected@file@percent }
-\newlabel{eq:attention}{{19}{6}{Self-Attention at the Bottleneck}{equation.19}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-D}}Time--Frequency Objective Function}{6}{subsection.3.4}\protected@file@percent }
-\newlabel{eq:timeloss}{{20}{6}{Time--Frequency Objective Function}{equation.20}{}}
-\newlabel{eq:relative}{{21}{6}{Time--Frequency Objective Function}{equation.21}{}}
-\newlabel{eq:weight}{{23}{6}{Time--Frequency Objective Function}{equation.23}{}}
-\newlabel{eq:total}{{24}{6}{Time--Frequency Objective Function}{equation.24}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-E}}Inference Using DDIM}{6}{subsection.3.5}\protected@file@percent }
-\newlabel{eq:ddim}{{26}{6}{Inference Using DDIM}{equation.26}{}}
 \citation{qtdb}
 \citation{nstdb}
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Architectural building blocks: (a) HNF aggregates four kernel branches, normalizes half the channels, and adds the residual after ReLU; (b) FiLM generates scale and shift from the diffusion-level embedding and broadcasts them along the time dimension; (c) four-head self-attention with the value branch and output projection. Panel (c) retains illustrative short-segment dimensions; the 3600-point benchmark has 450 temporal positions at the bottleneck.}}{7}{figure.3}\protected@file@percent }
-\newlabel{fig:blocks}{{3}{7}{Architectural building blocks: (a) HNF aggregates four kernel branches, normalizes half the channels, and adds the residual after ReLU; (b) FiLM generates scale and shift from the diffusion-level embedding and broadcasts them along the time dimension; (c) four-head self-attention with the value branch and output projection. Panel (c) retains illustrative short-segment dimensions; the 3600-point benchmark has 450 temporal positions at the bottleneck}{figure.3}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Illustration of a multi-domain objective function. The time branch calculates the L1 error between actual Gaussian noise and noise predicted by the network; the frequency branch calculates the STFT magnitude error between the clean ECG and the reconstructed ECG, and then applies diffusion-level-dependent weights. The two branches are combined as shown in~\eqref  {eq:total}.}}{7}{figure.4}\protected@file@percent }
-\newlabel{fig:loss}{{4}{7}{Illustration of a multi-domain objective function. The time branch calculates the L1 error between actual Gaussian noise and noise predicted by the network; the frequency branch calculates the STFT magnitude error between the clean ECG and the reconstructed ECG, and then applies diffusion-level-dependent weights. The two branches are combined as shown in~\eqref {eq:total}}{figure.4}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {IV}Experimental Setup}{7}{section.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Data Sources and Benchmark Scope}{7}{subsection.4.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}ECG Preprocessing and Data Partitioning}{7}{subsection.4.2}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Dataset composition for the 3600-point benchmark}}{8}{table.2}\protected@file@percent }
-\newlabel{tab:data}{{II}{8}{Dataset composition for the 3600-point benchmark}{table.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Mixed-Noise Generation and Normalization}{8}{subsection.4.3}\protected@file@percent }
-\newlabel{eq:mix}{{27}{8}{Mixed-Noise Generation and Normalization}{equation.27}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Training configuration for the 3600-point experiment}}{8}{table.3}\protected@file@percent }
-\newlabel{tab:config}{{III}{8}{Training configuration for the 3600-point experiment}{table.3}{}}
-\newlabel{eq:normalization}{{28}{8}{Mixed-Noise Generation and Normalization}{equation.28}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Configuration and Training Process}{8}{subsection.4.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-E}}Proposed Model Architecture}{8}{subsection.4.5}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Training process for conditional DDPM using multi-domain loss.}}{9}{figure.5}\protected@file@percent }
-\newlabel{fig:algorithm}{{5}{9}{Training process for conditional DDPM using multi-domain loss}{figure.5}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-F}}Metrics and Evaluation Procedure}{9}{subsection.4.6}\protected@file@percent }
-\newlabel{eq:prd}{{31}{9}{Metrics and Evaluation Procedure}{equation.31}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {V}Results and Discussion}{9}{section.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-A}}Comparison on the 3600-Point QTDB Benchmark}{9}{subsection.5.1}\protected@file@percent }
-\newlabel{sec:benchmark3600}{{\mbox  {V-A}}{9}{Comparison on the 3600-Point QTDB Benchmark}{subsection.5.1}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Reported means on the 3600-point QTDB mixed-noise benchmark; variants evaluated on 3584 points are listed separately}}{10}{table.4}\protected@file@percent }
-\newlabel{tab:mainresults}{{IV}{10}{Reported means on the 3600-point QTDB mixed-noise benchmark; variants evaluated on 3584 points are listed separately}{table.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}Performance Across Noise Intensities}{10}{subsection.5.2}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces PRD (\%) $\downarrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}}{11}{table.5}\protected@file@percent }
-\newlabel{tab:intensity_prd}{{V}{11}{PRD (\%) $\downarrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}{table.5}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {VI}{\ignorespaces SSD $\downarrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}}{11}{table.6}\protected@file@percent }
-\newlabel{tab:intensity_ssd}{{VI}{11}{SSD $\downarrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}{table.6}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {VII}{\ignorespaces MAD $\downarrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}}{12}{table.7}\protected@file@percent }
-\newlabel{tab:intensity_mad}{{VII}{12}{MAD $\downarrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}{table.7}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {VIII}{\ignorespaces Cosine similarity $\uparrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}}{12}{table.8}\protected@file@percent }
-\newlabel{tab:intensity_cossim}{{VIII}{12}{Cosine similarity $\uparrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}{table.8}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Qualitative Waveform Illustrations}{13}{subsection.5.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-D}}Evaluation Scope}{13}{subsection.5.4}\protected@file@percent }
-\newlabel{fig:waveforms-snr}{{6a}{13}{Qualitative Waveform Illustrations}{subfigure.6.1}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Reconstruction of the segment \texttt  {sel123:7} using $r=1.00$ under four noise scenarios. Dark gray line: reference ECG; yellow: noise input; dashed blue line: ECG reconstructed using the proposed model. Input/output SNR values are recorded separately for each pair, not as a group average. The shaded area defines the magnified window in part (b). Amplitudes are normalized, not in mV.}}{13}{figure.6}\protected@file@percent }
-\newlabel{fig:waveforms}{{6}{13}{Reconstruction of the segment \texttt {sel123:7} using $r=1.00$ under four noise scenarios. Dark gray line: reference ECG; yellow: noise input; dashed blue line: ECG reconstructed using the proposed model. Input/output SNR values are recorded separately for each pair, not as a group average. The shaded area defines the magnified window in part (b). Amplitudes are normalized, not in mV}{figure.6}{}}
-\@writefile{lof}{\contentsline {subfigure}{\numberline{(a)}{\ignorespaces {Waveforms and SNR.}}}{13}{subfigure.6.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-E}}Limitations and Future Work}{13}{subsection.5.5}\protected@file@percent }
-\newlabel{fig:waveforms-zoom}{{6b}{14}{Qualitative Waveform Illustrations}{subfigure.6.2}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Reconstruction of the \texttt  {sel123:7} segment (continued), with the magnified region using the same plotting conventions as in part (a). The $\pm 120$ ms window is centered around the location of the maximum absolute amplitude of the reference ECG. This method facilitates the observation of local deviations, rather than relying on expert labeling to locate the R-wave peak.}}{14}{figure.6.waveforms-b}\protected@file@percent }
-\@writefile{lof}{\contentsline {subfigure}{\numberline{(b)}{\ignorespaces {Magnified region around the reference peak.}}}{14}{subfigure.6.2}\protected@file@percent }
-\newlabel{fig:waveforms-error}{{6c}{14}{Qualitative Waveform Illustrations}{subfigure.6.3}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Reconstruction of the segment \texttt  {sel123:7} (continued); error in the direction of the reconstructed signal minus the reference. The horizontal dashed line represents the error as 0; the rows share the error axis limits. RMSE is calculated over the unpadded region of each pair, with the same normalized amplitude as in part (a).}}{14}{figure.6.waveforms-c}\protected@file@percent }
-\@writefile{lof}{\contentsline {subfigure}{\numberline{(c)}{\ignorespaces {Reconstruction error and RMSE.}}}{14}{subfigure.6.3}\protected@file@percent }
+\newlabel{eq:film}{{17}{5}{Conditioning with FiLM}{equation.17}{}}
+\@writefile{toc}{\contentsline {paragraph}{\numberline {\mbox  {III-C}2c}Self-Attention at the Bottleneck}{5}{paragraph.3.3.2.3}\protected@file@percent }
+\newlabel{eq:attention}{{19}{5}{Self-Attention at the Bottleneck}{equation.19}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-D}}Time--Frequency Objective Function}{5}{subsection.3.4}\protected@file@percent }
+\newlabel{eq:timeloss}{{20}{5}{Time--Frequency Objective Function}{equation.20}{}}
+\newlabel{eq:relative}{{21}{5}{Time--Frequency Objective Function}{equation.21}{}}
+\newlabel{eq:weight}{{23}{5}{Time--Frequency Objective Function}{equation.23}{}}
+\@writefile{loa}{\contentsline {algorithm}{\numberline {1}{\ignorespaces Conditional DDPM training with the multi-domain objective}}{5}{algorithm.1}\protected@file@percent }
+\newlabel{alg:training}{{1}{5}{Conditional DDPM training with the multi-domain objective}{algorithm.1}{}}
+\newlabel{eq:total}{{24}{5}{Time--Frequency Objective Function}{equation.24}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-E}}Inference Using DDIM}{5}{subsection.3.5}\protected@file@percent }
+\newlabel{eq:ddim-terms}{{25}{5}{Inference Using DDIM}{equation.25}{}}
+\newlabel{eq:ddim}{{26}{5}{Inference Using DDIM}{equation.26}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Architectural building blocks: (a) HNF aggregates four kernel branches, normalizes half the channels, and adds the residual after ReLU; (b) FiLM generates scale and shift from the diffusion-level embedding and broadcasts them along the time dimension; (c) four-head self-attention with the value branch and output projection. Panel (c) operates on 640 channels and 450 temporal positions, with four heads of dimension 160.}}{6}{figure.caption.4}\protected@file@percent }
+\newlabel{fig:blocks}{{3}{6}{Architectural building blocks: (a) HNF aggregates four kernel branches, normalizes half the channels, and adds the residual after ReLU; (b) FiLM generates scale and shift from the diffusion-level embedding and broadcasts them along the time dimension; (c) four-head self-attention with the value branch and output projection. Panel (c) operates on 640 channels and 450 temporal positions, with four heads of dimension 160}{figure.caption.4}{}}
+\@writefile{loa}{\contentsline {algorithm}{\numberline {2}{\ignorespaces Conditional DDIM inference for one 3600-sample ECG}}{6}{algorithm.2}\protected@file@percent }
+\newlabel{alg:ddim-inference}{{2}{6}{Conditional DDIM inference for one 3600-sample ECG}{algorithm.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Experimental Setup}{6}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Data Sources and Benchmark Scope}{6}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}ECG Preprocessing and Data Partitioning}{6}{subsection.4.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Dataset composition for the 3600-point benchmark}}{6}{table.caption.6}\protected@file@percent }
+\newlabel{tab:data}{{II}{6}{Dataset composition for the 3600-point benchmark}{table.caption.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Mixed-Noise Generation and Normalization}{6}{subsection.4.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Controlled illustration of the multi-domain loss: (a) time-domain noise-prediction error; (b) propagation into ECG reconstruction; (c) normalized time--frequency error at $s=0.35$; and (d) the time-domain and weighted spectral contributions combined into the total loss. The prediction error is simulated and held fixed across diffusion levels.}}{7}{figure.caption.5}\protected@file@percent }
+\newlabel{fig:loss}{{4}{7}{Controlled illustration of the multi-domain loss: (a) time-domain noise-prediction error; (b) propagation into ECG reconstruction; (c) normalized time--frequency error at $s=0.35$; and (d) the time-domain and weighted spectral contributions combined into the total loss. The prediction error is simulated and held fixed across diffusion levels}{figure.caption.5}{}}
+\newlabel{eq:mix}{{27}{7}{Mixed-Noise Generation and Normalization}{equation.27}{}}
+\newlabel{eq:normalization}{{28}{7}{Mixed-Noise Generation and Normalization}{equation.28}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Configuration and Training Process}{7}{subsection.4.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-E}}Metrics and Evaluation Procedure}{7}{subsection.4.5}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Training configuration for the 3600-point experiment}}{8}{table.caption.7}\protected@file@percent }
+\newlabel{tab:config}{{III}{8}{Training configuration for the 3600-point experiment}{table.caption.7}{}}
+\newlabel{eq:prd}{{31}{8}{Metrics and Evaluation Procedure}{equation.31}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {V}Results and Discussion}{8}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-A}}Noise-Composition Case Study}{8}{subsection.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}Comparison on the 3600-Point QTDB Benchmark}{8}{subsection.5.2}\protected@file@percent }
+\newlabel{sec:benchmark3600}{{\mbox  {V-B}}{8}{Comparison on the 3600-Point QTDB Benchmark}{subsection.5.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces MIX7 denoising metrics for one 3600-sample QTDB test ECG (record \texttt  {sel16795}, sample 1672; $q=1.26$; one CPU DDIM draw per composition)}}{9}{table.caption.9}\protected@file@percent }
+\newlabel{tab:mix7_single}{{IV}{9}{MIX7 denoising metrics for one 3600-sample QTDB test ECG (record \texttt {sel16795}, sample 1672; $q=1.26$; one CPU DDIM draw per composition)}{table.caption.9}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces (a) HNF--FiLM 1D U-Net reconstruction for seven noise compositions around one reference beat. Gold, dark gray, and dashed blue denote noisy input, reference, and reconstruction. The shaded 0.8-s interval is centered on the largest absolute reference deflection, used as a visualization anchor rather than an annotated R peak. Each subplot uses the same ECG and $q=1.26$.}}{9}{figure.caption.10}\protected@file@percent }
+\newlabel{fig:waveforms}{{5}{9}{(a) HNF--FiLM 1D U-Net reconstruction for seven noise compositions around one reference beat. Gold, dark gray, and dashed blue denote noisy input, reference, and reconstruction. The shaded 0.8-s interval is centered on the largest absolute reference deflection, used as a visualization anchor rather than an annotated R peak. Each subplot uses the same ECG and $q=1.26$}{figure.caption.10}{}}
+\newlabel{fig:waveforms-beat}{{5}{9}{(a) HNF--FiLM 1D U-Net reconstruction for seven noise compositions around one reference beat. Gold, dark gray, and dashed blue denote noisy input, reference, and reconstruction. The shaded 0.8-s interval is centered on the largest absolute reference deflection, used as a visualization anchor rather than an annotated R peak. Each subplot uses the same ECG and $q=1.26$}{figure.caption.10}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Signed reconstruction error (prediction minus reference) over the full 10-s window for the same seven noise compositions as Fig.~\ref {fig:waveforms}. These are the predictions scored in Table~\ref {tab:mix7_single}.}}{10}{figure.caption.11}\protected@file@percent }
+\newlabel{fig:waveforms-error}{{6}{10}{Signed reconstruction error (prediction minus reference) over the full 10-s window for the same seven noise compositions as Fig.~\ref {fig:waveforms}. These are the predictions scored in Table~\ref {tab:mix7_single}}{figure.caption.11}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces Mean denoising metrics on the QTDB mixed-noise benchmark ($L$: evaluation length; $^{*}$: 3584-sample prefix)}}{10}{table.caption.13}\protected@file@percent }
+\newlabel{tab:mainresults}{{V}{10}{Mean denoising metrics on the QTDB mixed-noise benchmark ($L$: evaluation length; $^{*}$: 3584-sample prefix)}{table.caption.13}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {VI}{\ignorespaces PRD (\%) $\downarrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}}{11}{table.caption.15}\protected@file@percent }
+\newlabel{tab:intensity_prd}{{VI}{11}{PRD (\%) $\downarrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}{table.caption.15}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {VII}{\ignorespaces SSD $\downarrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}}{11}{table.caption.15}\protected@file@percent }
+\newlabel{tab:intensity_ssd}{{VII}{11}{SSD $\downarrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}{table.caption.15}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {VIII}{\ignorespaces MAD $\downarrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}}{11}{table.caption.15}\protected@file@percent }
+\newlabel{tab:intensity_mad}{{VIII}{11}{MAD $\downarrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}{table.caption.15}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {IX}{\ignorespaces Cosine similarity $\uparrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}}{11}{table.caption.15}\protected@file@percent }
+\newlabel{tab:intensity_cossim}{{IX}{11}{Cosine similarity $\uparrow $ by noise intensity on the QTDB benchmark (mean $\pm $ sample standard deviation)}{table.caption.15}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Performance Across Noise Intensities}{11}{subsection.5.3}\protected@file@percent }
 \bibcite{chiang2019}{1}
 \bibcite{nstdb}{2}
 \bibcite{thakor1991}{3}
@@ -129,11 +120,14 @@
 \bibcite{descod}{7}
 \bibcite{bwcomparison}{8}
 \bibcite{ddim}{9}
-\bibcite{unet}{10}
-\bibcite{hinet}{11}
-\bibcite{film}{12}
-\bibcite{attention}{13}
-\bibcite{qtdb}{14}
-\@writefile{toc}{\contentsline {section}{\numberline {VI}Conclusion}{15}{section.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{References}{15}{section*.1}\protected@file@percent }
-\gdef \@abspage@last{15}
+\bibcite{tfcdiff}{10}
+\bibcite{unet}{11}
+\bibcite{hinet}{12}
+\bibcite{film}{13}
+\bibcite{attention}{14}
+\bibcite{qtdb}{15}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-D}}Limitations and Future Work}{12}{subsection.5.4}\protected@file@percent }
+\newlabel{sec:limitations}{{\mbox  {V-D}}{12}{Limitations and Future Work}{subsection.5.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Conclusion}{12}{section.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{References}{12}{section*.16}\protected@file@percent }
+\gdef \@abspage@last{12}

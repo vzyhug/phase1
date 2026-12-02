@@ -1,0 +1,2 @@
+﻿from pathlib import Path
+p=Path('scripts/fig02_u_layout.py');s=p.read_text(encoding='utf-8').replace("label(ax, ENCODER_X[index]-1.4, mid_y, '↓2', size=8.0)","label(ax, ENCODER_X[index-1]-0.65, mid_y, '↓2', size=8.0)").replace("label(ax, 6.4, (encoders[-1]['bottom'][1]+left_base[1])/2, '↓2', size=8.0)","label(ax, ENCODER_X[-1]-0.65, (encoders[-1]['bottom'][1]+left_base[1])/2, '↓2', size=8.0)");p.write_text(s,encoding='utf-8')

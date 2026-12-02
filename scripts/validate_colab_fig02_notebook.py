@@ -71,7 +71,7 @@ def main():
     assert len(images) == 1
     assert scope['EXPORT_FILES'] is False and scope['DOWNLOAD_ZIP'] is False
     assert scope['MODEL_SPEC'] == {
-        'id': 'U4', 'length': 512, 'input_channels': 2, 'output_channels': 1,
+        'id': 'U4', 'length': 3600, 'input_channels': 2, 'output_channels': 1,
         'base_channels': 80, 'embedding_dim': 128, 'attention_heads': 4,
     }
     nodes = scope['fig']._architecture_nodes
@@ -106,7 +106,7 @@ def main():
             patch.object(scope['zipfile'], 'ZipFile', EmptyArchive), \
             redirect_stdout(StringIO()):
         scope['export_architecture']()
-    assert [entry[0] for entry in saved] == ['2.pdf', '2.svg', '2.png']
+    assert [entry[0] for entry in saved] == ['architecture_3600.pdf', 'architecture_3600.svg', 'architecture_3600.png']
     assert saved[-1][2]['dpi'] == 600
     assert all(abs(entry[1][0] - 7.16) < 1e-8 for entry in saved)
 
@@ -131,9 +131,9 @@ def main():
     first, second = scope['io_signals'](), scope['io_signals']()
     np = scope['np']
     for key in ('y', 'x_s', 'epsilon_pred'):
-        assert len(first[key]) == 512 and np.isfinite(first[key]).all()
+        assert len(first[key]) == 3600 and np.isfinite(first[key]).all()
         np.testing.assert_array_equal(first[key], second[key])
-    assert 'không phải kết quả' in first['notice']
+    assert 'not experimental results' in first['notice']
     scope['SIGNAL_MODE'] = 'provided'
     try:
         scope['io_signals']()

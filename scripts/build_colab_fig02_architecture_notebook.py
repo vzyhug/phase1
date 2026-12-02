@@ -2,13 +2,14 @@
 
 import ast
 import hashlib
+import json
 from pathlib import Path
 
 import nbformat as nbf
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL_NOTEBOOK = ROOT / 'notebooks/kaggle_ablation_u4_all_noise_512_100ep.ipynb'
+MODEL_NOTEBOOK = ROOT / 'results (4)/proposed_tfcdiff_mixed_3600_outputs/source_snapshot/src/models/unet_1d.py'
 HELPER_SOURCE = ROOT / 'scripts/build_paper_figures.py'
 DIAGRAM_SOURCE = ROOT / 'scripts/fig02_u_layout.py'
 CHECK_SOURCE = ROOT / 'scripts/fig02_architecture_diagram.py'
@@ -16,23 +17,16 @@ DESTINATION = ROOT / 'notebooks/colab_draw_fig02_architecture.ipynb'
 
 
 def main():
-    model_notebook = nbf.read(MODEL_NOTEBOOK, as_version=4)
-    architecture = model_notebook.cells[6].source
-    model_tree = ast.parse(architecture)
-    unet = next(node for node in model_tree.body
-                if isinstance(node, ast.ClassDef) and node.name == 'UNet1D')
-    init = next(node for node in unet.body
-                if isinstance(node, ast.FunctionDef) and node.name == '__init__')
-    assert [ast.literal_eval(node) for node in init.args.defaults] == [2, 80, 128, 1]
-    assert 'self.attn = SelfAttention1D(c * 8)' in architecture
-    assert 'self.bridge4(self.enc4(self.down3(e3)), noise_scale)' in architecture
-    assert 'torch.cat([self.up4(e4), e3], dim=1)' in architecture
-    assert 'torch.cat([self.up3(d4), e2], dim=1)' in architecture
-    assert 'torch.cat([self.up2(d3), e1], dim=1)' in architecture
-    configuration = model_notebook.cells[4].source
-    assert 'LENGTH = 512' in configuration and "'feats': 80" in configuration
-    assert "'id': 'U4'" in configuration
-    assert 'def __init__(self, channels, num_heads=4)' in architecture
+    run_dir = ROOT / 'results (4)/proposed_tfcdiff_mixed_3600_outputs'
+    architecture = (run_dir / 'source_snapshot/src/models/unet_1d.py').read_text(encoding='utf-8')
+    config_info = json.loads((run_dir / 'reports/run_info.json').read_text(encoding='utf-8'))['config']
+    assert config_info['train']['feats'] == 80
+    assert config_info['experiment']['input_length'] == 3600
+    assert config_info['experiment']['in_channels'] == 2
+    assert config_info['experiment']['out_channels'] == 1
+    for token in ['self.bridge1(e1, noise_scale)', 'self.bridge4(e4, noise_scale)',
+                  'self.attn(e4)', 'torch.cat([u4, e3]', 'torch.cat([u3, e2]', 'torch.cat([u2, e1]']:
+        assert token in architecture, token
     source_hash = hashlib.sha256(architecture.encode('utf-8')).hexdigest()
 
     helper_source = HELPER_SOURCE.read_text(encoding='utf-8')
@@ -67,10 +61,10 @@ from IPython.display import display, Image
 
 # Chỉ vẽ sơ đồ: không cần GPU, checkpoint, dataset hoặc thư mục src.
 MODEL_SPEC = {
-    'id': 'U4', 'length': 512, 'input_channels': 2, 'output_channels': 1,
+    'id': 'U4', 'length': 3600, 'input_channels': 2, 'output_channels': 1,
     'base_channels': 80, 'embedding_dim': 128, 'attention_heads': 4,
 }
-SOURCE_NOTEBOOK = 'notebooks/kaggle_ablation_u4_all_noise_512_100ep.ipynb'
+SOURCE_NOTEBOOK = 'results (4)/proposed_tfcdiff_mixed_3600_outputs/source_snapshot/src/models/unet_1d.py'
 SOURCE_ARCHITECTURE_SHA256 = '__SOURCE_HASH__'
 
 # Khổ hai cột IEEE. Giữ chữ ở cỡ in được, không ép sơ đồ này vào một cột.
@@ -94,7 +88,7 @@ STAGE_WIDTH, STAGE_HEIGHT = 4.8, 2.1
 # 'symbols': chỉ ký hiệu. 'provided': vẽ dữ liệu đã có từ mô hình.
 SIGNAL_MODE = 'illustration'
 ILLUSTRATION_SEED = 1234
-SIGNALS_NPZ = None  # Với provided: .npz có y, x_s, epsilon_pred; mỗi vector dài 512.
+SIGNALS_NPZ = None  # Với provided: .npz có y, x_s, epsilon_pred; mỗi vector dài 3600.
 
 INK, MUTED = '#233240', '#526171'
 BLUE, GOLD = '#245A81', '#8C651F'
@@ -115,7 +109,7 @@ plt.rcParams.update({
     'savefig.facecolor': WHITE, 'axes.unicode_minus': False,
 })
 OUTPUT_DIR = (Path('/content') if Path('/content').exists() else Path.cwd()) / 'fig02_architecture'
-OUTPUT_BASENAME = '2'  # Xuất 2.png / 2.pdf / 2.svg để chèn paper.
+OUTPUT_BASENAME = 'architecture_3600'  # Xuất architecture_3600.png / architecture_3600.pdf / architecture_3600.svg để chèn paper.
 print('Matplotlib:', matplotlib.__version__)
 print('Chỉ xem trong notebook; chưa ghi hoặc tải file.')
 '''.replace('__SOURCE_HASH__', source_hash)
@@ -143,20 +137,20 @@ Mỗi khối decoder gom chuỗi **Up → Concat → HNF**; đầu vào đặc t
 '''),
         md(r'''## 1. Nội dung kiến trúc và đối chiếu mã nguồn
 
-Nguồn cấu hình: `notebooks/kaggle_ablation_u4_all_noise_512_100ep.ipynb`, lớp `UNet1D` và `SelfAttention1D` được nhúng trong notebook đó. Bản tạo notebook vẽ đã đối chiếu mặc định 2 kênh vào, 80 kênh cơ sở, embedding 128 chiều, 1 kênh ra, attention 4 head và ba phép nối skip. Hash nguồn được lưu tại mục 2 để truy vết; Colab không cần đọc lại file nguồn.
+Nguồn cấu hình: `results (4)/proposed_tfcdiff_mixed_3600_outputs/source_snapshot/src/models/unet_1d.py`, lớp `UNet1D` và cấu hình run 3600 mẫu; attention lấy từ snapshot tương ứng. Bản tạo notebook vẽ đã đối chiếu cấu hình run với 2 kênh vào, 80 kênh cơ sở, embedding 128 chiều, 1 kênh ra, attention 4 head và ba phép nối skip. Hash nguồn được lưu tại mục 2 để truy vết; Colab không cần đọc lại file nguồn.
 
 | Khối | Thao tác | Đầu ra (kênh × chiều dài) |
 |---|---|---|
-| Đầu vào | Nối $x_s$ và ECG quan sát $y$ | $2\times512$ |
-| Encoder 1 | HNF → FiLM | $80\times512$ |
-| Encoder 2 | Down → HNF → FiLM | $160\times256$ |
-| Encoder 3 | Down → HNF → FiLM | $320\times128$ |
-| Encoder 4 | Down → HNF → FiLM | $640\times64$ |
-| Attention | Self-attention 4 head | $640\times64$ |
-| Decoder 3 | Up → nối e3 → HNF | $320\times128$ |
-| Decoder 2 | Up → nối e2 → HNF | $160\times256$ |
-| Decoder 1 | Up → nối e1 → HNF | $80\times512$ |
-| Đầu ra | Conv1D kernel 1 | $1\times512$ |
+| Đầu vào | Nối $x_s$ và ECG quan sát $y$ | $2\times3600$ |
+| Encoder 1 | HNF → FiLM | $80\times3600$ |
+| Encoder 2 | Down → HNF → FiLM | $160\times1800$ |
+| Encoder 3 | Down → HNF → FiLM | $320\times900$ |
+| Encoder 4 | Down → HNF → FiLM | $640\times450$ |
+| Attention | Self-attention 4 head | $640\times450$ |
+| Decoder 3 | Up → nối e3 → HNF | $320\times900$ |
+| Decoder 2 | Up → nối e2 → HNF | $160\times1800$ |
+| Decoder 1 | Up → nối e1 → HNF | $80\times3600$ |
+| Đầu ra | Conv1D kernel 1 | $1\times3600$ |
 
 - $s=\sqrt{\bar\alpha_t}$ đi qua embedding hình sin 128 chiều và điều kiện hóa **bốn encoder**, không phải decoder.
 - Mỗi skip lấy đặc trưng encoder **sau FiLM**. Up thực hiện trước khi nối; sau nối có lần lượt 640, 320, 160 kênh rồi HNF giảm về 320, 160, 80.
@@ -164,11 +158,11 @@ Nguồn cấu hình: `notebooks/kaggle_ablation_u4_all_noise_512_100ep.ipynb`, l
 - Đầu ra $\hat\epsilon$ là Gaussian dự đoán, **không phải ECG phục hồi trực tiếp**; không đặt sigmoid/tanh cuối mạng.
 - Attention không có phép cộng residual riêng bên ngoài trong mã nguồn hiện hành.
 
-Đây là sơ đồ phương pháp cho giao thức **512 điểm**, không phải hình kết quả thực nghiệm hay benchmark 3600 điểm.
+Đây là sơ đồ phương pháp cho giao thức **3600 điểm**, không phải hình kết quả thực nghiệm.
 '''),
-        md('## 2. Cấu hình hình và vị trí khối\n\nCó thể đổi cỡ chữ, màu, độ nét và tọa độ. `GRAYSCALE=True` cho bản xám; `STRICT_TEXT_CHECK=True` kiểm tra khung/chữ. Mặc định `SIGNAL_MODE=illustration` không cần dữ liệu hoặc checkpoint.\n\nMuốn dùng tín hiệu thật: tải file `.npz` lên Files của Colab, đặt `SIGNAL_MODE=provided` và `SIGNALS_NPZ` thành đường dẫn file. Cần ba vector hữu hạn dài 512: `y` (ECG nhiễu quan sát), `x_s` (trạng thái diffusion) và `epsilon_pred` (Gaussian do mạng dự đoán), cùng một mẫu/mức diffusion. Notebook không tự tạo dữ liệu thay thế nếu thiếu key. Dùng `symbols` để tắt waveform.'),
+        md('## 2. Cấu hình hình và vị trí khối\n\nCó thể đổi cỡ chữ, màu, độ nét và tọa độ. `GRAYSCALE=True` cho bản xám; `STRICT_TEXT_CHECK=True` kiểm tra khung/chữ. Mặc định `SIGNAL_MODE=illustration` không cần dữ liệu hoặc checkpoint.\n\nMuốn dùng tín hiệu thật: tải file `.npz` lên Files của Colab, đặt `SIGNAL_MODE=provided` và `SIGNALS_NPZ` thành đường dẫn file. Cần ba vector hữu hạn dài 3600: `y` (ECG nhiễu quan sát), `x_s` (trạng thái diffusion) và `epsilon_pred` (Gaussian do mạng dự đoán), cùng một mẫu/mức diffusion. Notebook không tự tạo dữ liệu thay thế nếu thiếu key. Dùng `symbols` để tắt waveform.'),
         code(config),
-        md('## 3. Hàm vẽ cơ bản\n\nCác khối bo góc biểu diễn một mức xử lý. Mũi tên đen cong tạo luồng chữ U; xanh thẳng là skip; vàng đứt là tham chiếu embedding cho FiLM. Không cần sửa cell này nếu chỉ thay nội dung/đường đi của sơ đồ.'),
+        md('## 3. Hàm vẽ cơ bản\n\nCác khối bo góc biểu diễn một mức xử lý. Mũi tên đen gấp khúc vuông góc tạo luồng chữ U; xanh thẳng là skip; vàng đứt là tham chiếu embedding cho FiLM. Không cần sửa cell này nếu chỉ thay nội dung/đường đi của sơ đồ.'),
         code(helpers),
         md('## 4. Vẽ kiến trúc chữ U đối xứng\n\nSửa chuỗi chữ hoặc tọa độ ở đây để chỉnh hình. Một khối bottleneck giữa đáy chứa Encoder 4 và attention. Không tách riêng Up/Concat thành nhiều ô nhỏ; thứ tự phép tính được ghi bên trong mỗi khối decoder. Điều kiện dùng tham chiếu ngắn $e(s)$ để tránh đường dây cắt qua skip. Không bỏ timestep hay chuyển FiLM sang decoder.'),
         code(drawing),
@@ -181,7 +175,7 @@ try:
 finally:
     plt.close(fig)  # Không hiện thêm bản trùng cuối cell.
 '''),
-        md('## 6. Xuất và tải hình — tùy chọn\n\nMặc định Run all chỉ xem hình. Khi chốt bố cục, đặt `EXPORT_FILES=True` rồi chạy riêng cell dưới để xuất `2.png` (600 dpi), `2.pdf`, `2.svg`, bản mô tả và ZIP trong Files của Colab. Chỉ bật thêm `DOWNLOAD_ZIP=True` khi muốn tải về máy. Bước xuất vẽ lại từ cấu hình/hàm hiện hành nên không dùng nhầm preview cũ.'),
+        md('## 6. Xuất và tải hình — tùy chọn\n\nMặc định Run all chỉ xem hình. Khi chốt bố cục, đặt `EXPORT_FILES=True` rồi chạy riêng cell dưới để xuất `architecture_3600.png` (600 dpi), `architecture_3600.pdf`, `architecture_3600.svg`, bản mô tả và ZIP trong Files của Colab. Chỉ bật thêm `DOWNLOAD_ZIP=True` khi muốn tải về máy. Bước xuất vẽ lại từ cấu hình/hàm hiện hành nên không dùng nhầm preview cũ.'),
         code('''EXPORT_FILES = False
 DOWNLOAD_ZIP = False
 
@@ -245,13 +239,13 @@ else:
 '''),
         md(r'''## 7. Chèn vào paper sau khi chốt hình
 
-Trên Overleaf, tải `2.png` lên thư mục gốc và chèn bằng tên file `{2.png}` (hoặc dùng `{2.pdf}` cho vector). Bản cục bộ có thể lưu trong `output/imgs/` nhờ `graphicspath`. Notebook này **không tự sửa paper** và không thay các ảnh Hình 1 hiện có.
+Trên Overleaf, tải `architecture_3600.png` lên thư mục gốc và chèn bằng tên file `{architecture_3600.png}` (hoặc dùng `{architecture_3600.pdf}` cho vector). Bản cục bộ có thể lưu trong `output/imgs/` nhờ `graphicspath`. Notebook này **không tự sửa paper** và không thay các ảnh Hình 1 hiện có.
 
 ```latex
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{2.png}
-  \caption{Kiến trúc HNF--FiLM 1D U-Net (U4) cho đoạn ECG 512 điểm.
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{architecture_3600.png}
+  \caption{Kiến trúc HNF--FiLM 1D U-Net (U4) cho đoạn ECG 3600 điểm.
   Khối giữa đáy gom Encoder 4 và attention; mỗi decoder gom Up, nối skip và HNF.
   Các skip lấy đặc trưng sau FiLM; các nhãn e(s) chỉ cùng embedding điều kiện
   cho cả bốn encoder. Mạng dự đoán nhiễu Gaussian, không phải ECG phục hồi trực tiếp.
@@ -268,6 +262,9 @@ Trước khi chèn: kiểm tra cỡ chữ ở kích thước in thật, ba skip,
         'language_info': {'name': 'python', 'version': '3.11'},
         'colab': {'name': DESTINATION.name, 'provenance': []},
     })
+    notebook.metadata['paper_figure'] = {'length': 3600, 'bottleneck_length': 450,
+        'sampling_rate': 360, 'source': 'scripts/build_colab_fig02_architecture_notebook.py',
+        'connections': 'symmetric U; three skips after FiLM; shared diffusion conditioning'}
     nbf.validate(notebook)
     for index, cell in enumerate(notebook.cells):
         if cell.cell_type == 'code':

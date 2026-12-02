@@ -7,9 +7,9 @@ class UNet1D(nn.Module):
     1D U‑Net với 4 levels, skip connections, HNF blocks,
     Bridge FiLM (timestep), và Self‑Attention tại bottleneck.
     """
-    def __init__(self, in_channels=24, base_channels=64, emb_dim=128, out_channels=12):
+    def __init__(self, in_channels=2, base_channels=80, emb_dim=128, out_channels=1):
         """
-        in_channels = 24 vì concat x_t (12 channels) và condition (12 channels)
+        Two input channels concatenate the diffusion state and single-lead ECG.
         """
         super().__init__()
         # ---------- ENCODER ----------

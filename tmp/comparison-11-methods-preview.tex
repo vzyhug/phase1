@@ -1,0 +1,186 @@
+% English edition of paper.tex. Compile with pdfLaTeX.
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\graphicspath{{output/imgs/}{output/pdf/figures/}{figures/}}
+\usepackage[caption=false,font=footnotesize]{subfig}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\definecolor{proposedrow}{RGB}{235,243,250}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\pending}{\textemdash}
+\newcommand{\draftnote}[1]{\textit{[Added: #1]}}
+\newcommand{\figplaceholder}[2]{%
+  \fbox{\parbox[c][#1][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+    \centering\small #2}}}
+\newcommand{\systempanelinclude}[1]{%
+  \includegraphics[width=\linewidth,height=0.83\textheight,keepaspectratio]{#1}}
+\newcommand{\waveformpanelinclude}[1]{%
+  \includegraphics[width=\linewidth,height=0.68\textheight,keepaspectratio]{#1}}
+\DeclareMathOperator{\Concat}{Concat}
+\DeclareMathOperator{\Conv}{Conv1D}
+\DeclareMathOperator{\IN}{IN}
+\DeclareMathOperator{\ReLU}{ReLU}
+\DeclareMathOperator{\SiLU}{SiLU}
+\DeclareMathOperator{\softmax}{softmax}
+\DeclareMathOperator{\STFT}{STFT}
+
+% Allow stacked full-width result tables with text below.
+\setcounter{dbltopnumber}{3}
+\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\textfraction}{0.05}
+\setlength{\dblfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{12pt plus 2pt minus 2pt}
+
+
+\begin{document}
+\onecolumn
+\begin{table*}[!t]
+ \caption{Mean denoising metrics on the QTDB mixed-noise benchmark ($L$: evaluation length; $^{*}$: 3584-sample prefix)}
+ \label{tab:mainresults}
+ \centering\footnotesize
+ \setlength{\tabcolsep}{3pt}
+ \begin{tabular}{@{}lrrrrrrr@{}}
+ \toprule
+ Method & $L$ & SSD $\downarrow$ & MAD $\downarrow$ & \shortstack{PRD\\ (\%) $\downarrow$} & CosSim $\uparrow$ & \shortstack{SNR$_{\mathrm{out}}$\\ (dB) $\uparrow$} & \shortstack{$\Delta$SNR\\(dB) $\uparrow$}\\
+ \midrule
+ TFCDiff & 3600 & 31.098 & 0.358 & 29.501 & 0.9423 & 11.759 & 12.954\\
+ DeScoD & 3600 & 37.631 & 1.129 & 39.041 & 0.9076 & 9.402 & 10.597\\
+ DF--DRNN & 3600 & 73.987 & 0.608 & 53.599 & 0.8385 & 5.843 & 7.038\\
+ DF--Vanilla-L & 3600 & 84.482 & 0.481 & 62.468 & 0.7932 & 4.328 & 5.523\\
+ DF--Vanilla-NL & 3600 & 59.113 & 0.465 & 51.783 & 0.8533 & 6.107 & 7.301\\
+ DF--Multibranch LANL & 3600 & 55.436 & 0.456 & 51.594 & 0.8534 & 6.124 & 7.319\\
+ DF--Multibranch LANLD & 3600 & 38.949 & 0.392 & 43.210 & 0.8973 & 7.747 & 8.942\\
+ DF--FCN-DAE$^{*}$ & 3584 & 39.780 & 0.533 & 43.458 & 0.8898 & 7.712 & 8.904\\
+ CBAM--Attention-Skip$^{*}$ & 3584 & 23.700 & 0.321 & 30.207 & 0.9472 & 11.138 & 12.330\\
+ CBAM--ECA-Skip$^{*}$ & 3584 & 27.689 & 0.361 & 32.200 & 0.9393 & 10.586 & 11.778\\
+ \rowcolor{proposedrow}
+ \textbf{Proposed (HNF-FiLM 1D U-Net)} & 3600 & \textbf{22.464} & \textbf{0.313} & \textbf{27.513} & \textbf{0.9528} & \textbf{12.414} & \textbf{13.609}\\
+
+ \bottomrule
+ \end{tabular}
+\par\smallskip{\raggedright\footnotesize Shading: proposed method. Bold: its best means among the listed 3600-point methods. DF: DeepFilter. $^{*}$: the first 3584 samples are used for encoder--decoder length compatibility; other methods use 3600 samples. PRD uses the mean-centered clean reference, as defined in~\eqref{eq:prd}.\par}
+\end{table*}
+\clearpage
+\begin{table*}[!t]
+ \caption{PRD (\%) $\downarrow$ by noise intensity on the QTDB benchmark (mean $\pm$ sample standard deviation)}
+ \label{tab:intensity_prd}
+ \centering\footnotesize
+ \setlength{\tabcolsep}{4pt}
+ \renewcommand{\arraystretch}{1.00}
+ \begin{tabular}{@{}lrrrr@{}}
+ \toprule
+ Method & \shortstack{$0.2\le q<0.6$\\$N=1077$} & \shortstack{$0.6\le q<1.0$\\$N=1172$} & \shortstack{$1.0\le q<1.5$\\$N=1381$} & \shortstack{$1.5\le q\le2.0$\\$N=1382$}\\
+ \midrule
+ TFCDiff & $18.389\pm9.806$ & $24.050\pm10.102$ & $31.271\pm14.085$ & $41.016\pm19.012$\\
+ DeScoD & $28.738\pm21.735$ & $32.813\pm20.429$ & $41.209\pm22.314$ & $50.187\pm23.668$\\
+ DF--DRNN & $41.253\pm11.440$ & $46.807\pm11.099$ & $55.823\pm12.518$ & $66.758\pm13.903$\\
+ DF--Vanilla-L & $52.621\pm10.003$ & $56.198\pm9.147$ & $63.849\pm9.737$ & $74.078\pm11.895$\\
+ DF--Vanilla-NL & $38.651\pm9.474$ & $46.651\pm10.569$ & $54.952\pm11.704$ & $63.203\pm12.732$\\
+ DF--Multibranch LANL & $39.089\pm9.795$ & $46.360\pm10.503$ & $54.454\pm11.195$ & $62.921\pm11.875$\\
+ DF--Multibranch LANLD & $31.709\pm8.210$ & $38.297\pm9.741$ & $45.658\pm11.005$ & $53.894\pm13.113$\\
+ DF--FCN-DAE$^{*}$ & $36.796\pm12.281$ & $39.551\pm12.526$ & $44.049\pm13.402$ & $51.374\pm14.906$\\
+ CBAM--Attention-Skip$^{*}$ & $21.886\pm7.479$ & $25.373\pm8.158$ & $31.427\pm10.966$ & $39.573\pm14.704$\\
+ CBAM--ECA-Skip$^{*}$ & $22.670\pm8.201$ & $27.320\pm9.198$ & $33.775\pm11.516$ & $42.192\pm14.220$\\
+ \rowcolor{proposedrow}
+ \textbf{HNF-FiLM 1D U-Net} & $\mathbf{16.790}\pm6.632$ & $\mathbf{21.841}\pm8.443$ & $\mathbf{29.072}\pm13.297$ & $\mathbf{39.121}\pm19.404$\\
+ 
+ \bottomrule
+ \end{tabular}
+ \par\smallskip{\raggedright\footnotesize Shading: proposed method. Bold: its best means among the listed 3600-point methods. $^{*}$: 3584-sample prefix for encoder--decoder length compatibility; other rows use 3600 samples. All rows use the same test pairs within each interval.\par}
+\end{table*}
+\clearpage
+\begin{table*}[!t]
+ \caption{SSD $\downarrow$ by noise intensity on the QTDB benchmark (mean $\pm$ sample standard deviation)}
+ \label{tab:intensity_ssd}
+ \centering\footnotesize
+ \setlength{\tabcolsep}{4pt}
+ \renewcommand{\arraystretch}{1.00}
+ \begin{tabular}{@{}lrrrr@{}}
+ \toprule
+ Method & \shortstack{$0.2\le q<0.6$\\$N=1077$} & \shortstack{$0.6\le q<1.0$\\$N=1172$} & \shortstack{$1.0\le q<1.5$\\$N=1381$} & \shortstack{$1.5\le q\le2.0$\\$N=1382$}\\
+ \midrule
+ TFCDiff & $12.502\pm54.927$ & $17.734\pm56.389$ & $30.310\pm92.031$ & $57.710\pm197.305$\\
+ DeScoD & $17.742\pm55.847$ & $22.054\pm54.142$ & $39.115\pm93.696$ & $64.857\pm151.447$\\
+ DF--DRNN & $39.226\pm96.504$ & $50.361\pm116.743$ & $76.979\pm170.579$ & $118.123\pm259.093$\\
+ DF--Vanilla-L & $53.470\pm84.172$ & $61.806\pm98.311$ & $86.244\pm137.386$ & $126.119\pm212.129$\\
+ DF--Vanilla-NL & $30.578\pm58.432$ & $40.508\pm67.648$ & $61.578\pm105.579$ & $94.667\pm183.896$\\
+ DF--Multibranch LANL & $28.443\pm49.615$ & $37.593\pm57.917$ & $58.018\pm93.835$ & $89.021\pm156.845$\\
+ DF--Multibranch LANLD & $19.625\pm34.247$ & $26.008\pm41.629$ & $40.679\pm68.279$ & $63.253\pm119.872$\\
+ DF--FCN-DAE$^{*}$ & $26.441\pm47.684$ & $30.301\pm55.464$ & $39.584\pm70.904$ & $58.409\pm105.396$\\
+ CBAM--Attention-Skip$^{*}$ & $13.239\pm32.517$ & $15.311\pm34.295$ & $23.613\pm54.204$ & $39.055\pm95.774$\\
+ CBAM--ECA-Skip$^{*}$ & $14.240\pm37.741$ & $17.995\pm42.016$ & $28.516\pm66.850$ & $45.563\pm105.624$\\
+ \rowcolor{proposedrow}
+ \textbf{HNF-FiLM 1D U-Net} & $\mathbf{5.902}\pm12.990$ & $\mathbf{9.951}\pm20.780$ & $\mathbf{22.043}\pm59.382$ & $\mathbf{46.403}\pm136.685$\\
+
+ \bottomrule
+ \end{tabular}
+ \par\smallskip{\raggedright\footnotesize Shading: proposed method. Bold: its best means among the listed 3600-point methods. $^{*}$: 3584-sample prefix for encoder--decoder length compatibility; other rows use 3600 samples. All rows use the same test pairs within each interval.\par}
+\end{table*}
+\clearpage
+\begin{table*}[!t]
+ \caption{MAD $\downarrow$ by noise intensity on the QTDB benchmark (mean $\pm$ sample standard deviation)}
+ \label{tab:intensity_mad}
+ \centering\footnotesize
+ \setlength{\tabcolsep}{4pt}
+ \renewcommand{\arraystretch}{1.00}
+ \begin{tabular}{@{}lrrrr@{}}
+ \toprule
+ Method & \shortstack{$0.2\le q<0.6$\\$N=1077$} & \shortstack{$0.6\le q<1.0$\\$N=1172$} & \shortstack{$1.0\le q<1.5$\\$N=1381$} & \shortstack{$1.5\le q\le2.0$\\$N=1382$}\\
+ \midrule
+ TFCDiff & $0.2065\pm0.3561$ & $0.2765\pm0.3694$ & $0.3732\pm0.4268$ & $0.5292\pm0.5424$\\
+ DeScoD & $1.0899\pm1.1649$ & $1.0093\pm1.1046$ & $1.1457\pm1.2230$ & $1.2432\pm1.1350$\\
+ DF--DRNN & $0.4132\pm0.4655$ & $0.4977\pm0.4890$ & $0.6432\pm0.5719$ & $0.8182\pm0.6557$\\
+ DF--Vanilla-L & $0.3804\pm0.2920$ & $0.4167\pm0.3140$ & $0.4900\pm0.3673$ & $0.6038\pm0.4524$\\
+ DF--Vanilla-NL & $0.3075\pm0.3239$ & $0.3854\pm0.3413$ & $0.4912\pm0.3832$ & $0.6301\pm0.4901$\\
+ DF--Multibranch LANL & $0.2949\pm0.2851$ & $0.3683\pm0.2831$ & $0.4844\pm0.3629$ & $0.6266\pm0.4699$\\
+ DF--Multibranch LANLD & $0.2719\pm0.2593$ & $0.3227\pm0.2563$ & $0.4122\pm0.3205$ & $0.5258\pm0.3938$\\
+  DF--FCN-DAE$^{*}$ & $0.4521\pm0.4225$ & $0.4772\pm0.4386$ & $0.5315\pm0.4678$ & $0.6444\pm0.5158$\\
+ CBAM--Attention-Skip$^{*}$ & $0.2167\pm0.2763$ & $0.2470\pm0.2632$ & $0.3289\pm0.3492$ & $0.4570\pm0.4344$\\
+ CBAM--ECA-Skip$^{*}$ & $0.2414\pm0.2986$ & $0.2820\pm0.2960$ & $0.3705\pm0.3691$ & $0.5130\pm0.4483$\\
+ \rowcolor{proposedrow}
+ \textbf{HNF-FiLM 1D U-Net} & $\mathbf{0.1534}\pm0.1486$ & $\mathbf{0.2187}\pm0.2113$ & $\mathbf{0.3287}\pm0.3352$ & $\mathbf{0.5016}\pm0.4990$\\
+ \bottomrule
+ \end{tabular}
+ \par\smallskip{\raggedright\footnotesize Shading: proposed method. Bold: its best means among the listed 3600-point methods. $^{*}$: 3584-sample prefix for encoder--decoder length compatibility; other rows use 3600 samples. All rows use the same test pairs within each interval.\par}
+\end{table*}
+\clearpage
+\begin{table*}[!t]
+ \caption{Cosine similarity $\uparrow$ by noise intensity on the QTDB benchmark (mean $\pm$ sample standard deviation)}
+ \label{tab:intensity_cossim}
+ \centering\footnotesize
+ \setlength{\tabcolsep}{4pt}
+ \renewcommand{\arraystretch}{1.00}
+ \begin{tabular}{@{}lrrrr@{}}
+ \toprule
+ Method & \shortstack{$0.2\le q<0.6$\\$N=1077$} & \shortstack{$0.6\le q<1.0$\\$N=1172$} & \shortstack{$1.0\le q<1.5$\\$N=1381$} & \shortstack{$1.5\le q\le2.0$\\$N=1382$}\\
+ \midrule
+ TFCDiff & $0.9781\pm0.0382$ & $0.9664\pm0.0367$ & $0.9416\pm0.0662$ & $0.8948\pm0.1222$\\
+ DeScoD & $0.9506\pm0.0732$ & $0.9382\pm0.0733$ & $0.9020\pm0.0976$ & $0.8539\pm0.1254$\\
+ DF--DRNN & $0.9205\pm0.0405$ & $0.8883\pm0.0535$ & $0.8267\pm0.0873$ & $0.7442\pm0.1138$\\
+ DF--Vanilla-L & $0.8876\pm0.0430$ & $0.8459\pm0.0557$ & $0.7746\pm0.0775$ & $0.6933\pm0.0910$\\
+ DF--Vanilla-NL & $0.9287\pm0.0317$ & $0.8901\pm0.0495$ & $0.8381\pm0.0751$ & $0.7783\pm0.0961$\\
+ DF--Multibranch LANL & $0.9283\pm0.0337$ & $0.8901\pm0.0513$ & $0.8391\pm0.0738$ & $0.7781\pm0.0909$\\
+ DF--Multibranch LANLD & $0.9508\pm0.0252$ & $0.9254\pm0.0394$ & $0.8888\pm0.0589$ & $0.8402\pm0.0838$\\
+ DF--FCN-DAE$^{*}$ & $0.9225\pm0.0809$ & $0.9102\pm0.0862$ & $0.8882\pm0.0946$ & $0.8484\pm0.1109$\\
+ CBAM--Attention-Skip$^{*}$ & $0.9749\pm0.0187$ & $0.9660\pm0.0239$ & $0.9455\pm0.0436$ & $0.9111\pm0.0754$\\
+ CBAM--ECA-Skip$^{*}$ & $0.9728\pm0.0216$ & $0.9598\pm0.0295$ & $0.9364\pm0.0493$ & $0.8988\pm0.0788$\\
+ \rowcolor{proposedrow}
+ \textbf{HNF-FiLM 1D U-Net} & $\mathbf{0.9842}\pm0.0161$ & $\mathbf{0.9738}\pm0.0223$ & $\mathbf{0.9515}\pm0.0509$ & $\mathbf{0.9118}\pm0.0922$\\
+ 
+ \bottomrule
+ \end{tabular}
+ \par\smallskip{\raggedright\footnotesize Shading: proposed method. Bold: its best means among the listed 3600-point methods. $^{*}$: 3584-sample prefix for encoder--decoder length compatibility; other rows use 3600 samples. All rows use the same test pairs within each interval.\par}
+\end{table*}
+\clearpage
+\end{document}

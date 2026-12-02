@@ -1,0 +1,801 @@
+% English edition of paper.tex. Compile with pdfLaTeX.
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\graphicspath{{output/imgs/}{output/pdf/figures/}{figures/}}
+\usepackage[caption=false,font=footnotesize]{subfig}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\pending}{\textemdash}
+\newcommand{\draftnote}[1]{\textit{[Added: #1]}}
+\newcommand{\figplaceholder}[2]{%
+  \fbox{\parbox[c][#1][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+    \centering\small #2}}}
+\newcommand{\systempanelinclude}[1]{%
+  \includegraphics[width=\linewidth,height=0.83\textheight,keepaspectratio]{#1}}
+\newcommand{\waveformpanelinclude}[1]{%
+  \includegraphics[width=\linewidth,height=0.68\textheight,keepaspectratio]{#1}}
+\DeclareMathOperator{\Concat}{Concat}
+\DeclareMathOperator{\Conv}{Conv1D}
+\DeclareMathOperator{\IN}{IN}
+\DeclareMathOperator{\ReLU}{ReLU}
+\DeclareMathOperator{\SiLU}{SiLU}
+\DeclareMathOperator{\softmax}{softmax}
+\DeclareMathOperator{\STFT}{STFT}
+
+\begin{document}
+
+\title{ECG Signal Denoising Using a Conditional Diffusion Model Combined with HNF--FiLM 1D U-Net}
+
+\author{\IEEEauthorblockN{Vu Duy Hung}
+\IEEEauthorblockA{\textit{ Department of Information Technology} \\
+\textit{Ho Chi Minh City University of Industry and Trade (HUIT)}\\
+Ho Chi Minh City, Vietnam \\
+2001230325@huit.edu.vn}}
+
+\maketitle
+
+\begin{abstract}
+Electrocardiogram (ECG) recordings are susceptible to baseline wander, electrode motion, and muscle artifacts. This study presents a conditional diffusion method for single-lead ECG denoising using an HNF--FiLM 1D U-Net. The network combines multi-scale half-normalized filtering, diffusion-level feature modulation, and bottleneck self-attention. Its training objective combines time-domain noise prediction with a diffusion-SNR-weighted relative spectral error. Evaluation uses 10-s segments containing 3600 samples at 360~Hz, with reference ECGs from the QT Database and mixed artifacts from the MIT-BIH Noise Stress Test Database. On $5\,012$ test pairs from 14 held-out records, the proposed method achieves MAD 0.313, PRD 27.513\%, cosine similarity 0.9528, and an SNR improvement of 13.609~dB. Comparisons include 13 methods, with three variants evaluated on 3584 samples reported separately. Results are further stratified into four noise-intensity ranges. The proposed method yields the lowest mean PRD, SSD, and MAD among the 3600-point methods in the first three ranges; at the highest intensity, TCDAE and CBAM--Transformer obtain lower errors and higher cosine similarity. These results demonstrate competitive denoising performance while identifying a limitation under stronger corruption.
+
+\end{abstract}
+
+\begin{IEEEkeywords}
+ECG, denoising, conditional diffusion, 1D U-Net, HNF, FiLM, DDIM.
+\end{IEEEkeywords}
+
+\section{Introduction}
+An ECG represents the heart’s electrical activity over time and is a critical data source in biomedical signal analysis. The morphology, amplitude, and temporal relationships among the P, QRS, and T waves provide information for subsequent analysis steps. However, the quality of the recording depends on the measurement conditions and is easily degraded by baseline wander (BW), electrode motion (EM), and muscle artifact (MA). These noise sources have different characteristics and may occur simultaneously in a single recording\cite{chiang2019,nstdb}.
+
+ECG noise reduction requires a balance between the degree of noise removal and the degree of preservation of the original signal. Traditional filters offer advantages in terms of simplicity and computational cost, but their effectiveness depends on assumptions about the frequency band or the ability to observe a reference noise source \cite{thakor1991}. When noise and ECG signals overlap, removing a specific frequency component may simultaneously affect the desired signal. Deep learning methods address this problem by learning a mapping from the noisy ECG to the reference ECG, thereby reducing the reliance on manual filter design\cite{chiang2019,deepfilter,fgdae}.
+
+The diffusion model offers an alternative approach: learning the data recovery process across multiple levels of Gaussian noise \cite{ddpm}. When observed ECG data is used as a condition, the recovery process is guided by the input rather than simply generating signals from a general distribution. DeScoD-ECG has leveraged a conditional diffusion model for ECG denoising\cite{descod}. In this approach, the noise prediction network must represent local details, temporal context, and diffusion level information. The quality of the network and the number of network invocations during the sampling process determine the trade-off between accuracy and inference cost.
+
+This study proposes the HNF--FiLM 1D U-Net network within a conditional diffusion framework. The HNF block combines multi-scale convolution with normalization on a subset of channels; FiLM modulates features according to the diffusion level; and self-attention is applied to the downsampled representation. These components are integrated to support ECG reconstruction in the presence of various types of noise and evaluated on a common 3600-point mixed-noise benchmark. The main contributions are:
+\begin{itemize}
+ \item Design of a one-dimensional noise prediction network combining HNF, FiLM, and self-attention in conditional DDPM.
+ \item Develop a learning objective that combines predictions of noise and relative spectral error, weighted to limit the impact of diffusion levels with low SNR.
+ \item Evaluate a single model on 3600-point ECG segments corrupted by mixed BW/EM/MA noise, with comparisons against reference methods and analysis across four noise-intensity ranges.
+\end{itemize}
+The scope of this study is the quality of signal reconstruction. The ability to preserve clinical diagnosis must be verified through specialized experiments and cannot be inferred solely from the overall error metric.
+
+\section{Related Work}
+\subsection{Traditional Filtering Methods}
+Adaptive filtering uses the relationship between the input signal and a reference signal to estimate the noise component. Thakor and Zhu\cite{thakor1991} investigated various filter structures for different types of ECG noise; the ability to provide an appropriate reference signal is a critical factor in this approach. Methods based on wavelet transforms or baseline estimation utilize multiresolution decomposition to distinguish between components that should be retained and those that should be removed. Romero et al.\cite{bwcomparison} surveyed BW removal methods, suggesting that algorithm selection should be tied to the protocol and signal characteristics. These methods serve as useful benchmarks due to their clear processing mechanisms, while also posing the challenge of preserving the waveform when noise and ECG components overlap.
+
+\subsection{Deep Learning Models for ECG Denoising}
+Chiang et al. (\cite{chiang2019}) used a fully convolutional denoising autoencoder to recover ECG signals from noisy versions. DeepFilter (\cite{deepfilter}) learns a BW filter from the data, while the Fully-Gated Denoising Auto-Encoder (\cite{fgdae}) uses a gating mechanism to reduce artifacts. These studies demonstrate that various encoder-decoder architectures and feature selection mechanisms can be applied to ECG data. The effectiveness of an architecture must be validated on the same test dataset; results from different protocols do not constitute a direct comparison.
+
+\subsection{Diffusion and Feature Representation Mechanisms}
+DDPM\cite{ddpm} studies the inversion of processes with added Gaussian noise, while DDIM\cite{ddim} allows for the construction of sampling processes with selected time points. DeScoD-ECG\cite{descod} is a study directly related to conditional diffusion for ECG. This paper continues to explore that direction, focusing on the noise prediction architecture and its performance on a common mixed-noise benchmark.
+
+The encoder-decoder framework with skip connections is derived from the U-Net\cite{unet} architecture and adapted for one-dimensional convolution. Normalizing half the number of channels is related to the concept of half-instance normalization in HINet\cite{hinet}; HNF here is a one-dimensional structure that incorporates multi-scale kernel branches. FiLM\cite{film} provides a conditional affine modulation mechanism, used in conjunction with diffusion. Self-attention\cite{attention} facilitates information exchange between temporal positions at the bottleneck. This study investigates the combined use of these mechanisms within a single ECG denoising system.
+
+\section{Proposed Method}
+\label{sec:method}
+\subsection{Problem Statement and System Overview}
+Let $x_0\in\mathbb{R}^{1\times L}$ be the reference ECG and $y\in\mathbb{R}^{1\times L}$ be the observed ECG. The observation model is written as
+\begin{equation}
+ y=x_0+\kappa n_{\mathrm{mix}},
+ \label{eq:observation}
+\end{equation}
+where $n_{\mathrm{mix}}$ is the synthetic noise and $\kappa$ controls the intensity. In this paper, “clean ECG” refers to the reference signal before the synthetic artifact is added; it does not imply that the physiological recording is completely free of background noise.
+
+The goal is to develop a conditional estimator for $x_0$ based on $y$. The $\epsilon_\theta$ network takes the diffusion state, the observed signal, and the diffusion level as inputs to predict Gaussian noise. This prediction is used to estimate the clean ECG in the loss function and during the reverse sampling process. The overall workflow consists of three stages: data pair preparation in Figure~\ref{fig:system-data}, conditional training in Figure~\ref{fig:system-training}, and restoration using DDIM in Figure~\ref{fig:system-inference}. Each diagram is presented separately in a top-down orientation.
+\begin{figure}[!tp]
+ \centering
+ \subfloat[Preparing reference--noisy ECG data pairs.\label{fig:system-data}]{%
+   \begin{minipage}{\columnwidth}
+    \centering
+    \systempanelinclude{data-preparation.png}
+   \end{minipage}}
+ \caption{System workflow, data preparation phase. Reference ECGs from QTDB and mixed BW/EM/MA artifacts from NSTDB form the $(x_0,y)$ pairs. The two signals share the same normalization factor; the split, mask, noise level, and sample code are fixed for reproducibility.}
+ \label{fig:system}
+\end{figure}
+
+\begin{figure}[!tp]
+ \ContinuedFloat
+ \renewcommand{\theHfigure}{\arabic{figure}.system-b}
+ \centering
+ \subfloat[Training the conditional diffusion model.\label{fig:system-training}]{%
+   \begin{minipage}{\columnwidth}
+    \centering
+    \systempanelinclude{conditional-training.png}
+   \end{minipage}}
+ \caption{System workflow (continued), training section. The network takes the diffusion state, observed ECG, and diffusion level as inputs to predict Gaussian noise. The loss combines the prediction error and the STFT magnitude error of the reconstructed ECG. Checkpoints are selected based on the validation loss; side branches represent conditions, the path to the loss, and weight updates.}
+\end{figure}
+
+\begin{figure}[!tp]
+ \ContinuedFloat
+ \renewcommand{\theHfigure}{\arabic{figure}.system-c}
+ \centering
+ \subfloat[ECG reconstruction using DDIM sampling.\label{fig:system-inference}]{%
+   \begin{minipage}{\columnwidth}
+    \centering
+    \systempanelinclude{ECG-recovery-via-DDIM.png}
+   \end{minipage}}
+ \caption{System workflow (continued), inference phase. Starting from an initial Gaussian distribution, DDIM iteratively predicts and updates the state using the same observed ECG as input until a recovery signal is obtained. The Gaussian diffusion differs from BW/EM/MA artifacts added to the ECG; signals in the model branch are represented in the normalized domain.}
+\end{figure}
+
+\subsection{Conditional Diffusion Process}
+\subsubsection{Forward Diffusion}
+Let $\beta_t\in(0,1)$, $\alpha_t=1-\beta_t$, and $\bar\alpha_t=\prod_{j=1}^{t}\alpha_j$, with $\bar\alpha_0=1$. The forward DDPM chain is defined by\cite{ddpm}
+\begin{equation}
+ q(x_t\mid x_{t-1})=
+ \mathcal{N}\!\left(\sqrt{\alpha_t}x_{t-1},\beta_t I\right).
+\end{equation}
+Samples can be taken directly at any step:
+\begin{equation}
+ x_t=\sqrt{\bar\alpha_t}x_0+
+ \sqrt{1-\bar\alpha_t}\epsilon,\quad \epsilon\sim\mathcal{N}(0,I).
+ \label{eq:forward}
+\end{equation}
+The Gaussian noise $\epsilon$ in~\eqref{eq:forward} is used in the diffusion process; it differs from the BW/EM/MA artifacts in the observed ECG $y$ in~\eqref{eq:observation}. During the forward process, $y$ remains unchanged as the conditioning signal.
+
+The $\beta_t$ schedule follows a quadratic pattern:
+\begin{equation}
+ \beta_t=\left[\sqrt{\beta_{\min}}+\frac{t-1}{T-1}
+ \left(\sqrt{\beta_{\max}}-\sqrt{\beta_{\min}}\right)\right]^2.
+ \label{eq:beta}
+\end{equation}
+During training, the conditioning level is sampled continuously between two adjacent steps. Sample $t$ uniformly from $\{1,\ldots,T\}$ and
+\begin{equation}
+ \begin{aligned}
+ s&\sim\mathcal{U}\!\left(\sqrt{\bar\alpha_t},\sqrt{\bar\alpha_{t-1}}\right),\\
+ x_s&=s x_0+\sqrt{1-s^2}\epsilon.
+ \end{aligned}
+ \label{eq:continuous}
+\end{equation}
+This representation conditions the network on the same coefficient used to generate the sample. The network predicts
+\begin{equation}
+ \hat\epsilon=\epsilon_\theta(x_s,y,s).
+ \label{eq:prediction}
+\end{equation}
+
+\subsubsection{ECG Estimation and the Reverse Process}
+From $\hat\epsilon$, the ECG estimate at the $s$ level is
+\begin{equation}
+ \hat x_0=\frac{x_s-\sqrt{1-s^2}\hat\epsilon}{s}.
+ \label{eq:x0}
+\end{equation}
+The denominator is clamped to a minimum of $10^{-6}$ for numerical stability. Using the same $s$ as in~\eqref{eq:continuous} avoids a mismatch between the noise level used to generate the sample and the level used for reconstruction.
+
+At discrete timesteps, the DDPM reverse process takes the form
+\begin{equation}
+ p_\theta(x_{t-1}\mid x_t,y)=
+ \mathcal{N}\!\left(\mu_\theta(x_t,y,t),\tilde\beta_t I\right),
+\end{equation}
+where
+\begin{equation}
+ \mu_\theta=\frac{1}{\sqrt{\alpha_t}}
+ \left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}
+ \epsilon_\theta(x_t,y,\sqrt{\bar\alpha_t})\right),
+\end{equation}
+and $\tilde\beta_t=\beta_t(1-\bar\alpha_{t-1})/(1-\bar\alpha_t)$. The process begins with the Gaussian $x_T$ and ends with the ECG estimate; $y$ is used in every network call.
+
+\subsection{HNF--FiLM 1D U-Net Architecture}
+\subsubsection{Overall Structure}
+Figure~\ref{fig:architecture} illustrates a U-shaped network architecture. Three pairs of encoder-decoder units are set to the same resolution; the central block at the bottom combines the fourth-level encoder and self-attention. Each decoder block in the figure combines an upsampling chain, a skip connection, and an HNF to simplify the architecture; the skip branch is only involved in the connection and does not pass through the upsampling stage. The waveforms above merely illustrate the signal types at the network interfaces; they are not evaluation data.
+
+The signal inputs are concatenated along the channel dimension:
+\begin{equation}
+ h_0=\Concat(x_s,y)\in\mathbb{R}^{B\times2\times L},
+\end{equation}
+where $B$ is the batch size. The encoder has four levels with channel counts $C$, $2C$, $4C$, and $8C$, where $C=80$. Three Conv1D layers with kernel 4, stride 2, and padding 1 perform downsampling. Each encoder level consists of HNF followed by FiLM; the fourth level is followed by self-attention.
+
+The decoder upsamples using ConvTranspose1D layers with kernel size 4, stride 2, and padding 1. At each level, the features are concatenated with the corresponding encoder output after FiLM and then passed through HNF. A final Conv1D layer with kernel size 1 maps the features to a single noise prediction channel. No sigmoid or tanh is applied at the output because the target Gaussian noise is not bounded within a fixed interval.
+
+Let $e_l$ be the encoder output at level $l$; the calculation is
+\begin{equation}
+ \begin{aligned}
+ e_1&=\mathcal{F}_1(\mathcal{H}_1(h_0),s),\\
+ e_l&=\mathcal{F}_l\bigl(\mathcal{H}_l(\mathcal{D}_{l-1}(e_{l-1})),s\bigr),
+       \quad l=2,3,4,\\
+ d_4&=\mathcal{A}(e_4),\\
+ d_l&=\mathcal{H}^{\mathrm{dec}}_l
+       \bigl(\Concat(\mathcal{U}_l(d_{l+1}),e_l)\bigr),
+       \quad l=3,2,1,\\
+ \hat\epsilon&=\Conv_1(d_1),
+ \end{aligned}
+ \label{eq:unet}
+\end{equation}
+where $\mathcal{H}$, $\mathcal{F}$, $\mathcal{A}$, $\mathcal{D}$, and $\mathcal{U}$ denote HNF, FiLM, attention, downsampling, and upsampling, respectively. Table~\ref{tab:architecture} lists the tensor dimensions for a 3600-point input.
+
+\begin{table}[t]
+ \caption{Feature dimensions for input $L=3600$}
+ \label{tab:architecture}
+ \centering\small
+ \setlength{\tabcolsep}{4pt}
+ \begin{tabular}{@{}llc@{}}
+ \toprule
+ Location & Main operation & Channels $\times$ Length \\
+ \midrule
+ Input & Concatenate $x_s$ and $y$ & $2\times3600$\\
+ Encoder 1 & HNF + FiLM & $80\times3600$\\
+ Encoder 2 & Down + HNF + FiLM & $160\times1800$\\
+ Encoder 3 & Down + HNF + FiLM & $320\times900$\\
+ Bottleneck & Down + HNF + FiLM + Attn & $640\times450$\\
+ Decoder 3 & Up + skip concatenation + HNF & $320\times900$\\
+ Decoder 2 & Up + skip concatenation + HNF & $160\times1800$\\
+ Decoder 1 & Up + skip concatenation + HNF & $80\times3600$\\
+ Output & Conv1D kernel 1 & $1\times3600$\\
+ \bottomrule
+ \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+ \centering
+ \includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{hnf-film_1d-unet.png}
+ % TODO: update the retained 512-point artwork to the 3600-point tensor dimensions in Table~\ref{tab:architecture}.
+ \caption{HNF--FiLM 1D U-Net architecture. The schematic retains illustrative 512-point labels; the 3600-point benchmark dimensions are given in Table~\ref{tab:architecture}. The bottom central block combines Encoder 4 and self-attention; each decoder performs Up $\rightarrow$ Concat $\rightarrow$ HNF. Skip connections use encoder features after FiLM. The labels $e(s)$ denote the same conditioning embedding for all four encoders. Inputs are the observed ECG $y$ and diffusion state $x_s$; the output $\hat\epsilon$ is predicted Gaussian noise, rather than a clean ECG. Synthetic waveforms illustrate signal types and are not experimental results.}
+ \label{fig:architecture}
+\end{figure*}
+
+\subsubsection{Architectural Building Blocks}
+Figure~\ref{fig:blocks} illustrates the internal processing steps in HNF, FiLM, and self-attention. The connections indicate the positions of normalization, affine modulation, and feature aggregation within the architecture.
+\paragraph{Multi-Scale HNF Block}
+The HNF (Half Normalized Filter) takes a tensor $h$ and generates four convolution branches with kernel sets $\mathcal{K}=\{3,5,9,15\}$. Each branch produces $C_o/4$ channels, where $C_o$ is the number of output channels of the block. The branches maintain their original length through reflection padding. After concatenation, the convolution with kernel 1 aggregates the information:
+\begin{equation}
+ z=\Conv_1\!\left(\Concat_{k\in\mathcal{K}}\Conv_k(h)\right).
+ \label{eq:multiscale}
+\end{equation}
+Divide $z$ into two equal groups of channels, $z_a$ and $z_b$. Only $z_a$ is normalized on a per-sample and per-channel basis along the time axis:
+\begin{equation}
+ \IN(z_a)_{c,\ell}=\frac{z_{a,c,\ell}-\mu_c}{\sqrt{v_c+\delta}},
+ \label{eq:in}
+\end{equation}
+where $\mu_c$ and $v_c$ are the mean and variance along the time dimension, respectively; $\delta>0$ ensures numerical stability. The current block does not use learnable affine parameters in instance normalization. The HNF output is
+\begin{equation}
+ \mathcal{H}(h)=\ReLU\!\left(\Concat(\IN(z_a),z_b)\right)+\mathcal{R}(h),
+ \label{eq:hnf}
+\end{equation}
+where $\mathcal{R}$ is the identity mapping when the channel count is unchanged, or a Conv1D layer with kernel size 1 when it changes. The design combines different local receptive fields while retaining a feature branch that bypasses normalization. Preservation of amplitude and morphology must be verified experimentally because convolution and activation still transform the features.
+
+\paragraph{Conditioning with FiLM}
+The level $s$ is represented by a 128-dimensional sinusoidal embedding. For $m=64$ and $j=0,\ldots,m-1$:
+\begin{equation}
+ \begin{aligned}
+ \omega_j&=10000^{-j/(m-1)},\\
+ e(s)&=[\sin(s\omega_0),\ldots,\sin(s\omega_{m-1}),\\
+     &\hspace{8mm}\cos(s\omega_0),\ldots,\cos(s\omega_{m-1})].
+ \end{aligned}
+\end{equation}
+At each encoder layer, the linear projection and SiLU produce two vectors per channel:
+\begin{equation}
+ [\gamma_l(s),\xi_l(s)]=\SiLU(W_l e(s)+b_l).
+\end{equation}
+The modulation is defined as
+\begin{equation}
+ \mathcal{F}_l(h,s)=h\odot[1+\gamma_l(s)]+\xi_l(s),
+ \label{eq:film}
+\end{equation}
+in which the vectors are broadcast along the time dimension. FiLM adjusts both the gain and offset of each channel according to the diffusion level. The observed ECG is fed in via signal concatenation, while $s$ is fed in via FiLM; these two input sources serve different purposes.
+
+\paragraph{Self-Attention at the Bottleneck}
+For $e_4$ of length $L_b=L/8$, convolutions with kernel size 1 generate the query, key, and value. Within each head, the representations are arranged along the time dimension as $Q_h,K_h,V_h\in\mathbb{R}^{L_b\times d_h}$. Attention is computed as
+\begin{equation}
+ A_h=\softmax\!\left(\frac{Q_h K_h^{\mathsf{T}}}{\sqrt{d_h}}\right),
+ \qquad O_h=A_hV_h.
+\end{equation}
+The results are concatenated and projected back to the original channel count:
+\begin{equation}
+ \mathcal{A}(e_4)=\Conv_1\!\left(\Concat_{h=1}^{H}O_h\right),
+ \label{eq:attention}
+\end{equation}
+with $H=4$ and $d_h=160$ in the $C=80$ configuration. Placing the attention mechanism at the bottleneck reduces the sequence length from $L$ to $L/8$ and decreases the size of the interaction matrix compared to placing it at the input. The interaction range is limited to the ECG segment fed into the network. The current attention block does not include a normalization layer, dropout, or a separate residual addition outside~\eqref{eq:attention}.
+
+\begin{figure*}[t]
+ \centering
+ \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{3.png}
+ \caption{Architectural building blocks: (a) HNF aggregates four kernel branches, normalizes half the channels, and adds the residual after ReLU; (b) FiLM generates scale and shift from the diffusion-level embedding and broadcasts them along the time dimension; (c) four-head self-attention with the value branch and output projection. Panel (c) retains illustrative short-segment dimensions; the 3600-point benchmark has 450 temporal positions at the bottleneck.}
+ \label{fig:blocks}
+\end{figure*}
+
+\subsection{Time--Frequency Objective Function}
+The noise prediction term uses the mean L1 error:
+\begin{equation}
+ \mathcal{L}_{\epsilon}=\mathbb{E}_{x_0,y,s,\epsilon}
+ \left[\frac{1}{L}\sum_{\ell=1}^{L}|\epsilon_\ell-\hat\epsilon_\ell|\right].
+ \label{eq:timeloss}
+\end{equation}
+Here, ``time domain'' refers to the error in the predicted noise sequence, rather than a direct L1 loss between the ECG signals $x_0$ and $\hat x_0$. Averaging prevents the loss scale from increasing linearly with batch size or segment length.
+
+Set $M(x)=|\STFT(x)|$. The STFT uses a Hann window, FFT size 128, and shift step 64; the window is extended by reflection in centered STFT mode. With $P$ as the number of spectral elements, the relative error for a sample is
+\begin{equation}
+ r_f=\frac{\frac{1}{P}\|M(\hat x_0)-M(x_0)\|_F^2}
+ {\max\!\left(\frac{1}{P}\|M(x_0)\|_F^2,\delta_f\right)},
+ \label{eq:relative}
+\end{equation}
+where $\delta_f=10^{-6}$. Normalization based on the reference spectral energy helps reduce the influence of large-amplitude signals.
+
+At diffusion levels where $s$ is small, the $\Delta\epsilon=\hat\epsilon-\epsilon$ error is amplified during reconstruction:
+\begin{equation}
+ \hat x_0-x_0=-\frac{\sqrt{1-s^2}}{s}\,\Delta\epsilon.
+\end{equation}
+Therefore, the spectral components are weighted according to the diffusion SNR:
+\begin{equation}
+ w(s)=\min\!\left(\frac{s^2}{\max(1-s^2,10^{-6})},1\right),
+ \quad\mathcal{L}_f=\mathbb{E}[w(s)r_f].
+ \label{eq:weight}
+\end{equation}
+Diffusion SNR differs from the SNR of artifacts observed in ECGs. The overall objective is
+\begin{equation}
+ \mathcal{L}=\lambda_{\epsilon}\mathcal{L}_{\epsilon}+\lambda_f\mathcal{L}_f,
+ \quad\lambda_{\epsilon}=1,\quad\lambda_f=0.1.
+ \label{eq:total}
+\end{equation}
+The STFT magnitude loss does not directly constrain phase or individual physiological landmarks. It complements the prediction error term rather than completely replacing the learning objective. In the configuration studied, HNF, FiLM, and attention are used simultaneously within a unified architecture. The individual contributions of each block or loss function have not yet been quantified through ablation experiments.
+
+To illustrate the quantities in~\eqref{eq:timeloss}--\eqref{eq:total}, Figure~\ref{fig:loss} breaks down the target into the time-domain prediction error and the STFT magnitude error of the reconstructed ECG. The spectral term is weighted by $w(s)$ before being multiplied by the coefficient $\lambda_f=0.1$; therefore, the diagram clearly shows the two branches contributing to the total loss, but does not imply that the two components have the same scale.
+
+\begin{figure*}[!tp]
+ \centering
+ \includegraphics[width=0.88\textwidth]{loss.png}
+ \caption{Illustration of a multi-domain objective function. The time branch calculates the L1 error between actual Gaussian noise and noise predicted by the network; the frequency branch calculates the STFT magnitude error between the clean ECG and the reconstructed ECG, and then applies diffusion-level-dependent weights. The two branches are combined as shown in~\eqref{eq:total}.}
+ \label{fig:loss}
+\end{figure*}
+
+\subsection{Inference Using DDIM}
+The inference process is summarized in Figure~\ref{fig:system-inference}. DDIM\cite{ddim} uses the milestones $\tau_0=0,\ldots,\tau_S=T$ to update the state. At the milestone pairs $t=\tau_j$ and $t'=\tau_{j-1}$, set
+\begin{equation}
+ \begin{aligned}
+ \hat\epsilon_t&=\epsilon_\theta(x_t,y,\sqrt{\bar\alpha_t}),\\
+ \hat x_0^{(t)}&=\frac{x_t-\sqrt{1-\bar\alpha_t}\hat\epsilon_t}
+                         {\sqrt{\bar\alpha_t}},\\
+ \sigma_{t,t'}&=\eta\sqrt{\frac{1-\bar\alpha_{t'}}{1-\bar\alpha_t}}
+                  \sqrt{1-\frac{\bar\alpha_t}{\bar\alpha_{t'}}}.
+ \end{aligned}
+\end{equation}
+The next state is
+\begin{equation}
+ \begin{aligned}
+ x_{t'}={}&\sqrt{\bar\alpha_{t'}}\hat x_0^{(t)}
+       +\sqrt{1-\bar\alpha_{t'}-\sigma_{t,t'}^2}\hat\epsilon_t\\
+       &+\sigma_{t,t'}z,\qquad z\sim\mathcal{N}(0,I).
+ \end{aligned}
+ \label{eq:ddim}
+\end{equation}
+At the final timestep $t'=0$, set $\bar\alpha_0=1$ and $\sigma_{t,0}=0$. When $\eta=0$, the update is deterministic for a fixed $x_T$; the result still depends on the initial Gaussian sample. A single sampling run (1-shot) serves as the comparison baseline; averaging multiple runs must be reported separately together with the corresponding cost.
+
+The sampler uses the quadratic schedule $\tau_j=\lfloor T(j/S)^2\rfloor$. Flooring may produce repeated timesteps; a repeated timestep does not advance time, although a network evaluation may still be performed. Speed evaluations should report the actual number of network evaluations (NFE), timestep schedule, and latency. Using DDIM or choosing $S=50$ alone does not demonstrate a speedup over 50-step DDPM.
+
+\FloatBarrier
+\section{Experimental Setup}
+\subsection{Data Sources and Benchmark Scope}
+Reference ECGs are obtained from QTDB\cite{qtdb}, and BW, EM, and MA artifacts are obtained from NSTDB\cite{nstdb}. Each example is a single-channel ECG segment containing 3600 samples at 360~Hz, corresponding to 10~s. The proposed network is trained and evaluated at this length. Comparisons use the same held-out clean--noisy test pairs for all methods; variants restricted to 3584 samples are identified separately.
+
+\subsection{ECG Preprocessing and Data Partitioning}
+The two QTDB channels are processed as separate single-channel examples. Reference preparation applies a fifth-order Butterworth band-pass filter from 0.5 to 40~Hz, a nine-sample moving average, and piecewise linear baseline correction between beat-related boundaries, with interpolation at segment junctions. Signals are then resampled to 360~Hz and divided into complete 3600-point windows. Additional randomly positioned windows are included in the prepared dataset; these can overlap other windows from the same record. The resulting signals serve as references for the synthetic-noise experiment and are not assumed to be physiologically noise-free.
+
+Fourteen records are reserved for testing: \texttt{sel123}, \texttt{sel233}, \texttt{sel302}, \texttt{sel307}, \texttt{sel820}, \texttt{sel853}, \texttt{sel16420}, \texttt{sel16795}, \texttt{sele0106}, \texttt{sele0121}, \texttt{sel32}, \texttt{sel49}, \texttt{sel14046}, and \texttt{sel15814}. The remaining 91 records supply $32\,578$ segments, partitioned into $22\,804$ training and $9\,774$ validation examples. Table~\ref{tab:data} reports the segment counts. Training and validation are split at the segment level and share source records; validation therefore does not measure generalization to entirely unseen records. The 14 test records are disjoint from both sets. Because windows within a record can overlap, segment-level measurements are not independent patient-level observations.
+
+\begin{table}[t]
+ \caption{Dataset composition for the 3600-point benchmark}
+ \label{tab:data}
+ \centering\small
+ \begin{tabular}{@{}lrr@{}}
+ \toprule
+ Split & Source records & Segments\\
+ \midrule
+ Training & 91 & $22\,804$\\
+ Validation & 91 & $9\,774$\\
+ Test (held out) & 14 & $5\,012$\\
+ \bottomrule
+ \end{tabular}
+ \par\smallskip{\raggedright\footnotesize Training and validation share 91 source records; these record counts are not additive. All segments contain 3600 samples at 360~Hz.\par}
+\end{table}
+
+\subsection{Mixed-Noise Generation and Normalization}
+For each reference ECG $x_0$, a 3600-point patch is selected from each NSTDB noise source. Let $a_1$ and $a_2$ be integers sampled from $\{0,\ldots,100\}$. The mixed artifact and its amplitude scaling are
+\begin{equation}
+ \begin{aligned}
+ n_{\mathrm{mix}}={}&\frac{a_1n_{\mathrm{BW}}+(100-a_1)
+       [a_2n_{\mathrm{EM}}+(100-a_2)n_{\mathrm{MA}}]}{100},\\
+ \kappa={}&q\,\frac{\operatorname{ptp}(x_0)}{\operatorname{ptp}(n_{\mathrm{mix}})},\\
+ q\in{}&\{0.20,0.21,\ldots,1.99\},
+ \end{aligned}
+ \label{eq:mix}
+\end{equation}
+where $\operatorname{ptp}(u)=\max(u)-\min(u)$ and $y=x_0+\kappa n_{\mathrm{mix}}$. The coefficient $q$ controls the peak-to-peak artifact-to-reference ratio and is not an SNR value in dB. The mixture is scaled after combining its components. Boundary values of $a_1$ or $a_2$ can suppress individual noise sources in some examples; the protocol does not assign examples to seven discrete noise classes.
+
+Training and validation use noise patches from the first temporal half of NSTDB channel index 0; test noise uses the second temporal half of channel index 1. Training and validation mixtures are generated once with fixed seeds and remain unchanged across epochs. All methods are evaluated on the same fixed test pairs. Input SNR is measured from these pairs rather than inferred from $q$.
+
+Both signals in each training pair are normalized using the noisy observation:
+\begin{equation}
+ a_i=\max(\|y_i\|_{\infty},10^{-8}),\quad
+ x'_{0,i}=x_{0,i}/a_i,\quad y'_i=y_i/a_i.
+ \label{eq:normalization}
+\end{equation}
+The same noisy-derived rule is used for the proposed model at inference, so no clean reference is needed to determine the scale. The prediction is multiplied by $a_i$ before evaluation. Metrics are computed in the original amplitude scale without independently renormalizing model outputs.
+
+\subsection{Configuration and Training Process}
+Adam updates the parameters from loss~\eqref{eq:total}, with gradient norm clipping at 1.0. After each update, the moving average of the parameters is
+\begin{equation}
+ \theta^{\mathrm{EMA}}_k=\rho\theta^{\mathrm{EMA}}_{k-1}+(1-\rho)\theta_k,
+ \qquad\rho=0.9.
+\end{equation}
+Training uses Adam with learning rate $10^{-4}$, gradient clipping norm 1.0, and an effective batch size of 96. Gradient accumulation permits micro-batches of four examples. The run considered here uses 100 training epochs. A StepLR schedule with period 150 epochs and decay factor 0.1 therefore does not reduce the learning rate during this run. The EMA decay is 0.9, and the two loss weights are $\lambda_{\epsilon}=1$ and $\lambda_f=0.1$.
+
+\begin{table}[t]
+ \caption{Training configuration for the 3600-point experiment}
+ \label{tab:config}
+ \centering\small
+ \begin{tabular}{@{}ll@{}}
+ \toprule
+ Parameter & Value \\
+ \midrule
+ ECG channels / tensor length & 1 / 3600 points\\
+ Sampling rate after resampling & 360~Hz\\
+ Network input / output channels & 2 / 1\\
+ Encoder channels & 80, 160, 320, 640\\
+ Embedding / head attention & 128 / 4\\
+ Diffusion steps $T$ & 50\\
+ $\beta_{\min}$ / $\beta_{\max}$ & $10^{-4}$ / $0.5$\\
+ $\beta$ schedule & Quadratic\\
+ Optimizer / learning rate & Adam / $10^{-4}$\\
+ Batch size / epoch & 96 / 100\\
+ $\lambda_{\epsilon}$ / $\lambda_f$ & 1 / 0.1\\
+ FFT / STFT shift steps & 128 / 64\\
+ EMA / clipping norm & 0.9 / 1.0\\
+ Data and training seed & 1234\\
+ GPU / library version & GPU-T4\\
+ \bottomrule
+ \end{tabular}
+\end{table}
+
+Validation runs after each epoch with a fixed random state, reducing variability caused by timestep sampling and the Gaussian distribution. The best checkpoint is selected based on the validation loss of the current network, not the test or validation metrics of the EMA. The network parameters and their EMA counterparts are retained at the selected epoch. If EMA is used during evaluation, the EMA must be loaded from that exact checkpoint and applied consistently across all variants. The training workflow and checkpoint selection are summarized in Figure~\ref{fig:system-training}.
+
+\begin{figure}[t]
+ \centering
+ \setlength{\fboxsep}{6pt}
+ \fbox{%
+ \begin{minipage}{\dimexpr\columnwidth-2\fboxsep-2\fboxrule\relax}
+ \footnotesize
+ \textbf{Pseudocode: Conditional DDPM training}\par
+ \vspace{4pt}\hrule\vspace{4pt}
+ \renewcommand{\algorithmicrequire}{\textbf{Input:}}
+ \renewcommand{\algorithmicensure}{\textbf{Output:}}
+ \begin{algorithmic}[1]
+ \REQUIRE $(x_0,y)$ pairs, $\beta$ schedule, $\theta$ parameters
+ \FOR{each epoch}
+   \FOR{each training mini-batch}
+     \STATE Sample $t$, the level $s$, and Gaussian noise $\epsilon$
+     \STATE Construct $x_s$ using~\eqref{eq:continuous}
+     \STATE Prediction: $\hat\epsilon=\epsilon_\theta(x_s,y,s)$
+     \STATE Reconstruct $\hat x_0$ using~\eqref{eq:x0}
+     \STATE Calculate $\mathcal{L}_{\epsilon}$, $\mathcal{L}_f$, and $\mathcal{L}$
+     \STATE Backpropagation, gradient clip, Adam update
+     \STATE Update $\theta^{\mathrm{EMA}}$
+   \ENDFOR
+   \STATE Calculate the validation loss with a fixed seed
+   \STATE Save the last checkpoint; update to the best checkpoint
+ \ENDFOR
+ \ENSURE Checkpoint was selected using validation and the corresponding EMA
+ \end{algorithmic}
+ \end{minipage}}
+ \caption{Training process for conditional DDPM using multi-domain loss.}
+ \label{fig:algorithm}
+\end{figure}
+
+\subsection{Proposed Model Architecture}
+The model examined in this paper is a single configuration: a conditional diffusion U-Net with an HNF block, diffusion-level FiLM modulation, and self-attention at the bottleneck. At each denoising step, the network takes as input the diffusion state $x_s$, the observed ECG $y$, and the diffusion-level embedding $e(s)$, and then predicts the Gaussian noise $\hat\epsilon$. FiLM modulates the encoder features according to $e(s)$; HNF is used in the encoder/decoder blocks to extract and fuse multi-scale one-dimensional features; self-attention exchanges information along the temporal axis in the bottleneck representation. Skip connections link the encoder features to the corresponding decoder. This configuration is kept fixed in the experiments presented in this paper; the paper focuses on reporting the performance of this configuration and does not draw quantitative conclusions about the individual contributions of each block.
+
+\subsection{Metrics and Evaluation Procedure}
+For the segment $x$, with inputs $y$, predictions $\hat x$ and $e=x-\hat x$, the metric is calculated segment by segment before aggregation:
+\begin{equation}
+ \begin{aligned}
+ \mathrm{SSD}&=\sum_{\ell=1}^{L}e_\ell^2,\\
+ \mathrm{RMSE}&=\sqrt{\frac{1}{L}\sum_{\ell=1}^{L}e_\ell^2},\\
+ \mathrm{MAD}&=\max_{\ell}|e_\ell|.
+ \end{aligned}
+\end{equation}
+MAD denotes the maximum absolute difference, rather than the mean absolute error. PRD is calculated using the mean-centered reference energy:
+\begin{equation}
+ \mathrm{PRD}=100\sqrt{\frac{\sum_\ell e_\ell^2}{\sum_\ell(x_\ell-\bar x)^2}},\qquad
+ \bar x=\frac{1}{L}\sum_{\ell=1}^{L}x_\ell.
+ \label{eq:prd}
+\end{equation}
+Cosine similarity is
+
+\begin{equation}
+ \mathrm{CosSim}=\frac{\sum_\ell x_\ell\hat x_\ell}
+ {\sqrt{\sum_\ell x_\ell^2}\sqrt{\sum_\ell\hat x_\ell^2}}.
+\end{equation}
+Zero-energy or nonfinite inputs are checked before aggregation. The same metric definitions and amplitude scale are used for all methods.
+
+The output SNR and the improvement are
+\begin{equation}
+ \begin{aligned}
+ \mathrm{SNR}_{\mathrm{out}}&=10\log_{10}
+    \frac{\sum_\ell x_\ell^2}{\sum_\ell (x_\ell-\hat x_\ell)^2},\\
+ \mathrm{SNR}_{\mathrm{in}}&=10\log_{10}
+    \frac{\sum_\ell x_\ell^2}{\sum_\ell (x_\ell-y_\ell)^2},\\
+ \Delta\mathrm{SNR}&=\mathrm{SNR}_{\mathrm{out}}-\mathrm{SNR}_{\mathrm{in}}.
+ \end{aligned}
+\end{equation}
+The lower the SSD, RMSE, MAD, and PRD, the better; the higher the SNR, and the closer the CosSim is to 1, the better. Since CosSim does not fully reflect amplitude deviations, it should be considered alongside the error metrics.
+
+Metrics are calculated separately for each segment and then averaged across the test set. For noise-intensity analysis, the fixed test pairs are divided into $[0.2,0.6)$, $[0.6,1.0)$, $[1.0,1.5)$, and $[1.5,2.0]$, containing 1077, 1172, 1381, and 1382 pairs, respectively. Each table entry is the arithmetic mean $\pm$ sample standard deviation across segments in that interval. These are intensity strata of the existing test set, rather than repeated corruption of the same clean segments. Standard deviation describes between-segment variation, not uncertainty across independent training runs.
+
+Evaluation uses seed 2024 and a Tesla T4 GPU. The proposed model uses EMA weights and 50-step deterministic DDIM ($\eta=0$, 1-shot). Proposed, TFCDiff, and DeScoD use inference batches of four examples; the other methods use batches of 16 or 32. TFCDiff operates on the first 1000 orthonormal DCT coefficients, scaled by $1/3$, followed by 50-step DDPM and inverse DCT reconstruction. The other baselines receive the noisy waveform directly. Methods are scored on 3600 samples except DF--FCN-DAE, CBAM--Attention-Skip, and CBAM--ECA-Skip, which use the first 3584 samples. Timing procedures differ across model pipelines, so inference speed is not ranked here.
+
+\FloatBarrier
+\section{Results and Discussion}
+\subsection{Comparison on the 3600-Point QTDB Benchmark}
+\label{sec:benchmark3600}
+Table~\ref{tab:mainresults} compares ECG denoising methods on the QTDB benchmark with mixed BW/EM/MA noise. The test set contains $5\,012$ single-channel clean--noisy pairs from 14 held-out records, with each segment comprising 3600 points sampled at 360~Hz. The mean input SNR is $-1.195$~dB. All methods use the same test pairs and sample alignment.
+
+Results are reported at each method's evaluation length. DF--FCN-DAE, CBAM--Attention-Skip, and CBAM--ECA-Skip are evaluated on 3584 points and listed separately from methods evaluated on all 3600 points. Direct comparisons are therefore made within the same evaluation-length group.
+
+\begin{table*}[t]
+ \caption{Reported means on the 3600-point QTDB mixed-noise benchmark; variants evaluated on 3584 points are listed separately}
+ \label{tab:mainresults}
+ \centering\small
+ \setlength{\tabcolsep}{3pt}
+ \begin{tabular}{@{}lrrrrrrr@{}}
+ \toprule
+ Method & $L$ & SSD $\downarrow$ & MAD $\downarrow$ & \shortstack{PRD\\ (\%) $\downarrow$} & CosSim $\uparrow$ & \shortstack{SNR$_{\mathrm{out}}$\\ (dB) $\uparrow$} & \shortstack{$\Delta$SNR\\(dB) $\uparrow$}\\
+ \midrule
+ \multicolumn{8}{@{}l}{\textit{Evaluated on all 3600 points}}\\
+ TFCDiff & 3600 & 31.098 & 0.358 & 29.501 & 0.9423 & 11.759 & 12.954\\
+ DeScoD & 3600 & 37.631 & 1.129 & 39.041 & 0.9076 & 9.402 & 10.597\\
+ DF--DRNN & 3600 & 73.987 & 0.608 & 53.599 & 0.8385 & 5.843 & 7.038\\
+ DF--Vanilla-L & 3600 & 84.482 & 0.481 & 62.468 & 0.7932 & 4.328 & 5.523\\
+ DF--Vanilla-NL & 3600 & 59.113 & 0.465 & 51.783 & 0.8533 & 6.107 & 7.301\\
+ DF--Multibranch LANL & 3600 & 55.436 & 0.456 & 51.594 & 0.8534 & 6.124 & 7.319\\
+ DF--Multibranch LANLD & 3600 & 38.949 & 0.392 & 43.210 & 0.8973 & 7.747 & 8.942\\
+ TCDAE & 3600 & 22.492 & 0.329 & 28.294 & 0.9565 & 11.783 & 12.978\\
+CBAM--Transformer & 3600 & 21.929 & 0.323 & 28.002 & 0.9572 & 11.892 & 13.087\\
+Proposed (HNF-FiLM 1D U-Net) & 3600 & 22.464 & 0.313 & 27.513 & 0.9528 & 12.414 & 13.609\\
+ \midrule
+ \multicolumn{8}{@{}l}{\textit{Evaluated on 3584 points: ranked separately}}\\
+ DF--FCN-DAE & 3584 & 39.780 & 0.533 & 43.458 & 0.8898 & 7.712 & 8.904\\
+ CBAM--Attention-Skip & 3584 & 23.700 & 0.321 & 30.207 & 0.9472 & 11.138 & 12.330\\
+ CBAM--ECA-Skip & 3584 & 27.689 & 0.361 & 32.200 & 0.9393 & 10.586 & 11.778\\
+ \bottomrule
+ \end{tabular}
+\par\smallskip{\raggedright\footnotesize DF: DeepFilter. PRD uses the energy of the mean-centered clean reference for each segment, as defined in~\eqref{eq:prd}.\par}
+\end{table*}
+
+Among methods evaluated on all 3600 points, the proposed model achieves MAD 0.313, PRD 27.513\%, output SNR 12.414 dB, and SNR improvement 13.609 dB; these are leading values within the group for the corresponding metrics. CBAM--Transformer achieves SSD 21.929 and CosSim 0.9572, compared with 22.464 and 0.9528 for the proposed model. Overall, the methods exhibit different strengths depending on the metric, while the proposed model remains competitive across multiple criteria. These results constitute a descriptive comparison on a common benchmark.
+
+\subsection{Performance Across Noise Intensities}
+Tables~\ref{tab:intensity_prd}--\ref{tab:intensity_cossim} report PRD, SSD, MAD, and cosine similarity across the four intensity ranges. Among methods evaluated on 3600 points, the proposed model obtains the lowest mean PRD, SSD, and MAD in the first three ranges. At $0.2\le q<0.6$, it also achieves the highest cosine similarity, 0.9842. As corruption increases, its cosine similarity falls below the transformer-based comparators, despite retaining lower error metrics through the third range.
+
+At $1.5\le q\le2.0$, the proposed method yields PRD 39.121\%, SSD 46.403, MAD 0.5016, and cosine similarity 0.9118. CBAM--Transformer achieves 37.764\%, 39.880, 0.4760, and 0.9244, respectively, while TCDAE also outperforms the proposed method on these four measures. The proposed method has greater between-segment variability than these two comparators in this interval, particularly for SSD. This pattern motivates further analysis of difficult segments rather than a claim of uniformly superior robustness under strong noise.
+
+Within the diffusion-based comparison, the proposed method has more favorable means than TFCDiff and DeScoD on all four measures in every interval. These are descriptive comparisons of the evaluated models. Statistical significance is not inferred from mean and standard deviation alone; the shared records and potentially overlapping windows must be considered when quantifying uncertainty.
+
+
+\begin{table*}[!tp]
+ \caption{PRD (\%) $\downarrow$ by noise intensity on the QTDB benchmark (mean $\pm$ sample standard deviation)}
+ \label{tab:intensity_prd}
+ \centering\footnotesize
+ \setlength{\tabcolsep}{4pt}
+ \renewcommand{\arraystretch}{1.08}
+ \begin{tabular}{@{}lrrrr@{}}
+ \toprule
+ Method & \shortstack{$0.2\le q<0.6$\\$N=1077$} & \shortstack{$0.6\le q<1.0$\\$N=1172$} & \shortstack{$1.0\le q<1.5$\\$N=1381$} & \shortstack{$1.5\le q\le2.0$\\$N=1382$}\\
+ \midrule
+ \multicolumn{5}{@{}l}{\textit{Evaluated on 3600 points}}\\
+ TFCDiff & $18.389\pm9.806$ & $24.050\pm10.102$ & $31.271\pm14.085$ & $41.016\pm19.012$\\
+ DeScoD & $28.738\pm21.735$ & $32.813\pm20.429$ & $41.209\pm22.314$ & $50.187\pm23.668$\\
+ DF--DRNN & $41.253\pm11.440$ & $46.807\pm11.099$ & $55.823\pm12.518$ & $66.758\pm13.903$\\
+ DF--Vanilla-L & $52.621\pm10.003$ & $56.198\pm9.147$ & $63.849\pm9.737$ & $74.078\pm11.895$\\
+ DF--Vanilla-NL & $38.651\pm9.474$ & $46.651\pm10.569$ & $54.952\pm11.704$ & $63.203\pm12.732$\\
+ DF--Multibranch LANL & $39.089\pm9.795$ & $46.360\pm10.503$ & $54.454\pm11.195$ & $62.921\pm11.875$\\
+ DF--Multibranch LANLD & $31.709\pm8.210$ & $38.297\pm9.741$ & $45.658\pm11.005$ & $53.894\pm13.113$\\
+ TCDAE & $19.307\pm6.790$ & $23.547\pm7.878$ & $29.753\pm10.727$ & $37.868\pm14.280$\\
+ CBAM--Transformer & $19.009\pm6.615$ & $23.104\pm7.744$ & $29.401\pm10.810$ & $\mathbf{37.764}\pm14.734$\\
+ Proposed (HNF--FiLM) & $\mathbf{16.790}\pm6.632$ & $\mathbf{21.841}\pm8.443$ & $\mathbf{29.072}\pm13.297$ & $39.121\pm19.404$\\
+ \midrule
+ \multicolumn{5}{@{}l}{\textit{Evaluated on 3584 points: separate comparison group}}\\
+ DF--FCN-DAE & $36.796\pm12.281$ & $39.551\pm12.526$ & $44.049\pm13.402$ & $51.374\pm14.906$\\
+ CBAM--Attention-Skip & $\mathbf{21.886}\pm7.479$ & $\mathbf{25.373}\pm8.158$ & $\mathbf{31.427}\pm10.966$ & $\mathbf{39.573}\pm14.704$\\
+ CBAM--ECA-Skip & $22.670\pm8.201$ & $27.320\pm9.198$ & $33.775\pm11.516$ & $42.192\pm14.220$\\
+ \bottomrule
+ \end{tabular}
+ \par\smallskip{\raggedright\footnotesize Bold indicates the best mean within each evaluation-length group. All methods use the same test pairs in each intensity interval; 3584-point and 3600-point rows are not ranked jointly.\par}
+\end{table*}
+
+\begin{table*}[!tp]
+ \caption{SSD $\downarrow$ by noise intensity on the QTDB benchmark (mean $\pm$ sample standard deviation)}
+ \label{tab:intensity_ssd}
+ \centering\footnotesize
+ \setlength{\tabcolsep}{4pt}
+ \renewcommand{\arraystretch}{1.08}
+ \begin{tabular}{@{}lrrrr@{}}
+ \toprule
+ Method & \shortstack{$0.2\le q<0.6$\\$N=1077$} & \shortstack{$0.6\le q<1.0$\\$N=1172$} & \shortstack{$1.0\le q<1.5$\\$N=1381$} & \shortstack{$1.5\le q\le2.0$\\$N=1382$}\\
+ \midrule
+ \multicolumn{5}{@{}l}{\textit{Evaluated on 3600 points}}\\
+ TFCDiff & $12.502\pm54.927$ & $17.734\pm56.389$ & $30.310\pm92.031$ & $57.710\pm197.305$\\
+ DeScoD & $17.742\pm55.847$ & $22.054\pm54.142$ & $39.115\pm93.696$ & $64.857\pm151.447$\\
+ DF--DRNN & $39.226\pm96.504$ & $50.361\pm116.743$ & $76.979\pm170.579$ & $118.123\pm259.093$\\
+ DF--Vanilla-L & $53.470\pm84.172$ & $61.806\pm98.311$ & $86.244\pm137.386$ & $126.119\pm212.129$\\
+ DF--Vanilla-NL & $30.578\pm58.432$ & $40.508\pm67.648$ & $61.578\pm105.579$ & $94.667\pm183.896$\\
+ DF--Multibranch LANL & $28.443\pm49.615$ & $37.593\pm57.917$ & $58.018\pm93.835$ & $89.021\pm156.845$\\
+ DF--Multibranch LANLD & $19.625\pm34.247$ & $26.008\pm41.629$ & $40.679\pm68.279$ & $63.253\pm119.872$\\
+ TCDAE & $9.370\pm22.047$ & $12.628\pm28.195$ & $23.127\pm56.459$ & $40.450\pm96.957$\\
+ CBAM--Transformer & $9.108\pm19.833$ & $12.330\pm26.675$ & $22.110\pm52.477$ & $\mathbf{39.880}\pm95.055$\\
+ Proposed (HNF--FiLM) & $\mathbf{5.902}\pm12.990$ & $\mathbf{9.951}\pm20.780$ & $\mathbf{22.043}\pm59.382$ & $46.403\pm136.685$\\
+ \midrule
+ \multicolumn{5}{@{}l}{\textit{Evaluated on 3584 points: separate comparison group}}\\
+ DF--FCN-DAE & $26.441\pm47.684$ & $30.301\pm55.464$ & $39.584\pm70.904$ & $58.409\pm105.396$\\
+ CBAM--Attention-Skip & $\mathbf{13.239}\pm32.517$ & $\mathbf{15.311}\pm34.295$ & $\mathbf{23.613}\pm54.204$ & $\mathbf{39.055}\pm95.774$\\
+ CBAM--ECA-Skip & $14.240\pm37.741$ & $17.995\pm42.016$ & $28.516\pm66.850$ & $45.563\pm105.624$\\
+ \bottomrule
+ \end{tabular}
+ \par\smallskip{\raggedright\footnotesize Bold indicates the best mean within each evaluation-length group. All methods use the same test pairs in each intensity interval; 3584-point and 3600-point rows are not ranked jointly.\par}
+\end{table*}
+
+\begin{table*}[!tp]
+ \caption{MAD $\downarrow$ by noise intensity on the QTDB benchmark (mean $\pm$ sample standard deviation)}
+ \label{tab:intensity_mad}
+ \centering\footnotesize
+ \setlength{\tabcolsep}{4pt}
+ \renewcommand{\arraystretch}{1.08}
+ \begin{tabular}{@{}lrrrr@{}}
+ \toprule
+ Method & \shortstack{$0.2\le q<0.6$\\$N=1077$} & \shortstack{$0.6\le q<1.0$\\$N=1172$} & \shortstack{$1.0\le q<1.5$\\$N=1381$} & \shortstack{$1.5\le q\le2.0$\\$N=1382$}\\
+ \midrule
+ \multicolumn{5}{@{}l}{\textit{Evaluated on 3600 points}}\\
+ TFCDiff & $0.2065\pm0.3561$ & $0.2765\pm0.3694$ & $0.3732\pm0.4268$ & $0.5292\pm0.5424$\\
+ DeScoD & $1.0899\pm1.1649$ & $1.0093\pm1.1046$ & $1.1457\pm1.2230$ & $1.2432\pm1.1350$\\
+ DF--DRNN & $0.4132\pm0.4655$ & $0.4977\pm0.4890$ & $0.6432\pm0.5719$ & $0.8182\pm0.6557$\\
+ DF--Vanilla-L & $0.3804\pm0.2920$ & $0.4167\pm0.3140$ & $0.4900\pm0.3673$ & $0.6038\pm0.4524$\\
+ DF--Vanilla-NL & $0.3075\pm0.3239$ & $0.3854\pm0.3413$ & $0.4912\pm0.3832$ & $0.6301\pm0.4901$\\
+ DF--Multibranch LANL & $0.2949\pm0.2851$ & $0.3683\pm0.2831$ & $0.4844\pm0.3629$ & $0.6266\pm0.4699$\\
+ DF--Multibranch LANLD & $0.2719\pm0.2593$ & $0.3227\pm0.2563$ & $0.4122\pm0.3205$ & $0.5258\pm0.3938$\\
+ TCDAE & $0.2078\pm0.2390$ & $0.2490\pm0.2477$ & $0.3392\pm0.3463$ & $0.4796\pm0.4338$\\
+ CBAM--Transformer & $0.2018\pm0.2212$ & $0.2441\pm0.2422$ & $0.3331\pm0.3273$ & $\mathbf{0.4760}\pm0.4311$\\
+ Proposed (HNF--FiLM) & $\mathbf{0.1534}\pm0.1486$ & $\mathbf{0.2187}\pm0.2113$ & $\mathbf{0.3287}\pm0.3352$ & $0.5016\pm0.4990$\\
+ \midrule
+ \multicolumn{5}{@{}l}{\textit{Evaluated on 3584 points: separate comparison group}}\\
+ DF--FCN-DAE & $0.4521\pm0.4225$ & $0.4772\pm0.4386$ & $0.5315\pm0.4678$ & $0.6444\pm0.5158$\\
+ CBAM--Attention-Skip & $\mathbf{0.2167}\pm0.2763$ & $\mathbf{0.2470}\pm0.2632$ & $\mathbf{0.3289}\pm0.3492$ & $\mathbf{0.4570}\pm0.4344$\\
+ CBAM--ECA-Skip & $0.2414\pm0.2986$ & $0.2820\pm0.2960$ & $0.3705\pm0.3691$ & $0.5130\pm0.4483$\\
+ \bottomrule
+ \end{tabular}
+ \par\smallskip{\raggedright\footnotesize Bold indicates the best mean within each evaluation-length group. All methods use the same test pairs in each intensity interval; 3584-point and 3600-point rows are not ranked jointly.\par}
+\end{table*}
+
+\begin{table*}[!tp]
+ \caption{Cosine similarity $\uparrow$ by noise intensity on the QTDB benchmark (mean $\pm$ sample standard deviation)}
+ \label{tab:intensity_cossim}
+ \centering\footnotesize
+ \setlength{\tabcolsep}{4pt}
+ \renewcommand{\arraystretch}{1.08}
+ \begin{tabular}{@{}lrrrr@{}}
+ \toprule
+ Method & \shortstack{$0.2\le q<0.6$\\$N=1077$} & \shortstack{$0.6\le q<1.0$\\$N=1172$} & \shortstack{$1.0\le q<1.5$\\$N=1381$} & \shortstack{$1.5\le q\le2.0$\\$N=1382$}\\
+ \midrule
+ \multicolumn{5}{@{}l}{\textit{Evaluated on 3600 points}}\\
+ TFCDiff & $0.9781\pm0.0382$ & $0.9664\pm0.0367$ & $0.9416\pm0.0662$ & $0.8948\pm0.1222$\\
+ DeScoD & $0.9506\pm0.0732$ & $0.9382\pm0.0733$ & $0.9020\pm0.0976$ & $0.8539\pm0.1254$\\
+ DF--DRNN & $0.9205\pm0.0405$ & $0.8883\pm0.0535$ & $0.8267\pm0.0873$ & $0.7442\pm0.1138$\\
+ DF--Vanilla-L & $0.8876\pm0.0430$ & $0.8459\pm0.0557$ & $0.7746\pm0.0775$ & $0.6933\pm0.0910$\\
+ DF--Vanilla-NL & $0.9287\pm0.0317$ & $0.8901\pm0.0495$ & $0.8381\pm0.0751$ & $0.7783\pm0.0961$\\
+ DF--Multibranch LANL & $0.9283\pm0.0337$ & $0.8901\pm0.0513$ & $0.8391\pm0.0738$ & $0.7781\pm0.0909$\\
+ DF--Multibranch LANLD & $0.9508\pm0.0252$ & $0.9254\pm0.0394$ & $0.8888\pm0.0589$ & $0.8402\pm0.0838$\\
+ TCDAE & $0.9820\pm0.0137$ & $0.9734\pm0.0207$ & $0.9551\pm0.0410$ & $0.9234\pm0.0724$\\
+ CBAM--Transformer & $0.9825\pm0.0130$ & $\mathbf{0.9739}\pm0.0201$ & $\mathbf{0.9560}\pm0.0397$ & $\mathbf{0.9244}\pm0.0719$\\
+ Proposed (HNF--FiLM) & $\mathbf{0.9842}\pm0.0161$ & $0.9738\pm0.0223$ & $0.9515\pm0.0509$ & $0.9118\pm0.0922$\\
+ \midrule
+ \multicolumn{5}{@{}l}{\textit{Evaluated on 3584 points: separate comparison group}}\\
+ DF--FCN-DAE & $0.9225\pm0.0809$ & $0.9102\pm0.0862$ & $0.8882\pm0.0946$ & $0.8484\pm0.1109$\\
+ CBAM--Attention-Skip & $\mathbf{0.9749}\pm0.0187$ & $\mathbf{0.9660}\pm0.0239$ & $\mathbf{0.9455}\pm0.0436$ & $\mathbf{0.9111}\pm0.0754$\\
+ CBAM--ECA-Skip & $0.9728\pm0.0216$ & $0.9598\pm0.0295$ & $0.9364\pm0.0493$ & $0.8988\pm0.0788$\\
+ \bottomrule
+ \end{tabular}
+ \par\smallskip{\raggedright\footnotesize Bold indicates the best mean within each evaluation-length group. All methods use the same test pairs in each intensity interval; 3584-point and 3600-point rows are not ranked jointly.\par}
+\end{table*}
+
+\FloatBarrier
+\subsection{Qualitative Waveform Illustrations}
+Figures~\ref{fig:waveforms-snr}--\ref{fig:waveforms-error} illustrate reference, noisy, and reconstructed ECG waveforms, a magnified peak region, and reconstruction error. These retained short-segment illustrations are separate from the 3600-point quantitative benchmark and do not contribute to its reported metrics.
+% TODO: replace the three retained short-segment waveform panels with 3600-point examples.
+
+\begin{figure}[!tp]
+ \centering
+ \subfloat[Waveforms and SNR.\label{fig:waveforms-snr}]{%
+   \begin{minipage}{\columnwidth}
+    \centering\waveformpanelinclude{5a.png}
+   \end{minipage}}
+ \caption{Reconstruction of the segment \texttt{sel123:7} using $r=1.00$ under four noise scenarios. Dark gray line: reference ECG; yellow: noise input; dashed blue line: ECG reconstructed using the proposed model. Input/output SNR values are recorded separately for each pair, not as a group average. The shaded area defines the magnified window in part (b). Amplitudes are normalized, not in mV.}
+ \label{fig:waveforms}
+\end{figure}
+
+\begin{figure}[!tp]
+ \ContinuedFloat
+ \renewcommand{\theHfigure}{\arabic{figure}.waveforms-b}
+ \centering
+ \subfloat[Magnified region around the reference peak.\label{fig:waveforms-zoom}]{%
+   \begin{minipage}{\columnwidth}
+    \centering\waveformpanelinclude{5b.png}
+   \end{minipage}}
+ \caption{Reconstruction of the \texttt{sel123:7} segment (continued), with the magnified region using the same plotting conventions as in part (a). The $\pm120$ ms window is centered around the location of the maximum absolute amplitude of the reference ECG. This method facilitates the observation of local deviations, rather than relying on expert labeling to locate the R-wave peak.}
+\end{figure}
+
+\begin{figure}[!tp]
+ \ContinuedFloat
+ \renewcommand{\theHfigure}{\arabic{figure}.waveforms-c}
+ \centering
+ \subfloat[Reconstruction error and RMSE.\label{fig:waveforms-error}]{%
+   \begin{minipage}{\columnwidth}
+    \centering\waveformpanelinclude{5c.png}
+   \end{minipage}}
+ \caption{Reconstruction of the segment \texttt{sel123:7} (continued); error in the direction of the reconstructed signal minus the reference. The horizontal dashed line represents the error as 0; the rows share the error axis limits. RMSE is calculated over the unpadded region of each pair, with the same normalized amplitude as in part (a).}
+\end{figure}
+
+\subsection{Evaluation Scope}
+The reported quantitative results use the fixed 3600-point mixed-noise benchmark and its four noise-intensity strata. Three baseline variants process 3584 points and remain a separate comparison group. The overall and intensity-specific tables describe the same test population; no short-segment sampler results are pooled into these comparisons.
+
+\subsection{Limitations and Future Work}
+The current results focus on single-channel QTDB ECGs with artifacts synthesized from the NSTDB. Potential areas for expansion include validation on different datasets and devices, splitting the dataset by record, evaluating morphological preservation at the ECG waveform level, and investigating additional seeds. These steps will provide further insight into the method’s stability and generalizability.
+
+In this study, HNF, FiLM, attention, and multi-domain loss are evaluated as an integrated configuration. Ablation experiments and impact assessments on the ECG analysis task are appropriate next steps to further clarify the role of each component and its practical significance.
+
+% Keep all result figures and tables ahead of the conclusion and references.
+\FloatBarrier
+\section{Conclusion}
+This paper presents a conditional diffusion method for single-lead ECG denoising with an HNF--FiLM 1D U-Net and a joint time--frequency objective. On $5\,012$ held-out 3600-point test pairs, it achieves MAD 0.313, PRD 27.513\%, cosine similarity 0.9528, and an SNR improvement of 13.609~dB. Intensity-stratified comparisons show leading mean PRD, SSD, and MAD among the 3600-point methods over the first three noise ranges, while TCDAE and CBAM--Transformer perform better on these error metrics and cosine similarity in the highest range. The proposed method remains competitive against the diffusion-based references across all four ranges. Further work should assess multiple training and sampling seeds, performance on independent datasets, and the causes of larger errors under strong corruption.
+
+\FloatBarrier
+\begin{thebibliography}{99}
+
+\bibitem{chiang2019}
+H.-T. Chiang, Y.-Y. Hsieh, S.-W. Fu, K.-H. Hung, Y. Tsao, and S.-Y. Chien, ``Noise reduction in ECG signals using fully convolutional denoising autoencoders,'' \textit{IEEE Access}, vol. 7, pp. 60806--60813, 2019, doi: \href{https://doi.org/10.1109/ACCESS.2019.2912036}{\nolinkurl{10.1109/ACCESS.2019.2912036}}.
+
+\bibitem{nstdb}
+G. B. Moody, W. Muldrow, and R. G. Mark, ``MIT-BIH Noise Stress Test Database (version 1.0.0),'' PhysioNet, 1992, doi: \href{https://doi.org/10.13026/C2HS3T}{\nolinkurl{10.13026/C2HS3T}}.
+
+\bibitem{thakor1991}
+N. V. Thakor and Y.-S. Zhu, ``Applications of adaptive filtering to ECG analysis: Noise cancellation and arrhythmia detection,'' \textit{IEEE Trans. Biomed. Eng.}, vol. 38, no. 8, pp. 785--794, 1991, doi: \href{https://doi.org/10.1109/10.83591}{\nolinkurl{10.1109/10.83591}}.
+
+\bibitem{deepfilter}
+F. P. Romero, D. C. Piñol, and C. R. Vázquez-Seisdedos, ``DeepFilter: An ECG baseline wander removal filter using deep learning techniques,'' arXiv:2101.03423, 2021. [Online]. Available: \url{https://arxiv.org/abs/2101.03423}
+
+\bibitem{fgdae}
+A. Shaheen, L. Ye, C. Karunaratne, and T. Seppänen, ``Fully-Gated Denoising Auto-Encoder for Artifact Reduction in ECG Signals,'' \textit{Sensors}, vol. 25, no. 3, Art. no. 801, 2025, doi: \href{https://doi.org/10.3390/s25030801}{\nolinkurl{10.3390/s25030801}}.
+
+\bibitem{ddpm}
+J. Ho, A. Jain, and P. Abbeel, ``Denoising diffusion probabilistic models,'' in \textit{Advances in Neural Information Processing Systems}, vol. 33, pp. 6840--6851, 2020.
+
+\bibitem{descod}
+H. Li, G. Ditzler, J. Roveda, and A. Li, ``DeScoD-ECG: Deep score-based diffusion model for ECG baseline wander and noise removal,'' \textit{IEEE J. Biomed. Health Inform.}, vol. 28, no. 9, pp. 5081--5091, 2024, doi: \href{https://doi.org/10.1109/JBHI.2023.3237712}{\nolinkurl{10.1109/JBHI.2023.3237712}}.
+
+\bibitem{bwcomparison}
+F. P. Romero, L. V. Romaguera, C. R. Vázquez-Seisdedos, C. F. F. C. Filho, M. G. F. Costa, and J. E. Neto, ``Baseline wander removal methods for ECG signals: A comparative study,'' arXiv:1807.11359, 2018. [Online]. Available: \url{https://arxiv.org/abs/1807.11359}
+
+\bibitem{ddim}
+J. Song, C. Meng, and S. Ermon, ``Denoising diffusion implicit models,'' in \textit{Proc. Int. Conf. Learning Representations (ICLR)}, 2021. [Online]. Available: \url{https://arxiv.org/abs/2010.02502}
+
+\bibitem{unet}
+O. Ronneberger, P. Fischer, and T. Brox, ``U-Net: Convolutional networks for biomedical image segmentation,'' in \textit{Proc. MICCAI}, pp. 234--241, 2015, doi: \href{https://doi.org/10.1007/978-3-319-24574-4_28}{\nolinkurl{10.1007/978-3-319-24574-4_28}}.
+
+\bibitem{hinet}
+L. Chen, X. Lu, J. Zhang, X. Chu, and C. Chen, ``HINet: Half instance normalization network for image restoration,'' in \textit{Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition Workshops}, pp. 182--192, 2021. [Online]. Available: \url{https://arxiv.org/abs/2105.06086}
+
+\bibitem{film}
+E. Perez, F. Strub, H. de Vries, V. Dumoulin, and A. Courville, ``FiLM: Visual reasoning with a general conditioning layer,'' in \textit{Proc. AAAI Conf. Artificial Intelligence}, vol. 32, no. 1, 2018. [Online]. Available: \url{https://arxiv.org/abs/1709.07871}
+
+\bibitem{attention}
+A. Vaswani \textit{et al.}, ``Attention is all you need,'' in \textit{Advances in Neural Information Processing Systems}, vol. 30, pp. 5998--6008, 2017.
+
+\bibitem{qtdb}
+P. Laguna, R. G. Mark, A. L. Goldberger, and G. B. Moody, ``QT Database (version 1.0.0),'' PhysioNet, 1997, doi: \href{https://doi.org/10.13026/C24K53}{\nolinkurl{10.13026/C24K53}}.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,8 @@
+noise_group,sample_id,record_id,q,N
+BW,1672,sel16795,1.26,1
+EM,1672,sel16795,1.26,1
+MA,1672,sel16795,1.26,1
+BW+EM,1672,sel16795,1.26,1
+BW+MA,1672,sel16795,1.26,1
+EM+MA,1672,sel16795,1.26,1
+BW+EM+MA,1672,sel16795,1.26,1

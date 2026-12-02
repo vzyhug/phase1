@@ -64,7 +64,7 @@ def check_text_fit(fig):
     cells = [
         md(r"""# Vẽ Hình 1: Sơ đồ hệ thống khử nhiễu ECG — Google Colab
 
-Notebook tạo **ba sơ đồ dọc độc lập (a), (b), (c)** theo thiết kế nghiên cứu 512 điểm. Luồng chính đi **từ trên xuống**, không xoay chữ hoặc thu nhỏ sơ đồ ngang:
+Notebook tạo **ba sơ đồ dọc độc lập (a), (b), (c)** theo thiết kế nghiên cứu 3600 điểm. Luồng chính đi **từ trên xuống**, không xoay chữ hoặc thu nhỏ sơ đồ ngang:
 
 - **(a)** Chuẩn bị ECG tham chiếu từ QTDB và nhiễu từ NSTDB.
 - **(b)** Huấn luyện conditional diffusion với HNF–FiLM 1D U-Net.
@@ -78,22 +78,11 @@ Notebook tạo **ba sơ đồ dọc độc lập (a), (b), (c)** theo thiết k�
 
 **Trạng thái bàn giao:** đã kiểm tra cấu trúc notebook và cú pháp Python; chưa thực thi các cell vẽ/xuất hình trên Colab. Các cell không có kết quả thực nghiệm được điền sẵn.
 """),
-        md(r"""## 1. Nội dung phần (a): Chuẩn bị dữ liệu
+        md(r"""## 1. Chuẩn bị dữ liệu theo giao thức 3600 mẫu
 
-**Luồng ECG:** QTDB → chọn ECG một kênh → tách đoạn theo nhịp → resample 360 Hz → đệm thành tensor dài 512 điểm.
+QTDB cung cấp ECG một kênh; resample 360 Hz và chia cửa sổ 10 s (3600 mẫu). NSTDB cung cấp các patch BW, EM, MA cùng chiều dài. Giao thức hiện tại phối trộn có trọng số ngẫu nhiên, rồi scale hỗn hợp bằng tỷ lệ peak-to-peak q = 0.20, 0.21, ..., 1.99; không chia thành bảy lớp nhiễu rời rạc.
 
-**Luồng nhiễu:** NSTDB cung cấp BW (trôi đường nền), EM (chuyển động điện cực), MA (nhiễu cơ). Mỗi đoạn được gán một trong bảy tổ hợp không rỗng: BW, EM, MA, BW+EM, BW+MA, EM+MA, BW+EM+MA.
-
-Các patch được cộng trước rồi hỗn hợp được scale một lần:
-
-\[
-n_{\mathrm{mix}}=m_1 n_{BW}+m_2 n_{EM}+m_3 n_{MA},\qquad
-y=x_0+\kappa n_{\mathrm{mix}}.
-\]
-
-Đầu ra là cặp ECG tham chiếu–nhiễu $(x_0,y)$ có cùng kích thước. Hai tín hiệu dùng chung hệ số chuẩn hóa. Mask, cường độ, mã đoạn và split được cố định/lưu lại để các mô hình dùng cùng cặp dữ liệu. Việc chuẩn hóa hiện tại trong giao thức train 512 dùng scale từ ECG tham chiếu; sơ đồ không thay đổi hoặc tự suy ra một quy tắc triển khai mới.
-
-**Bố cục dọc:** QTDB và NSTDB ở đầu hai nhánh song song, cùng đi xuống khâu tạo cặp → chuẩn hóa → cố định giao thức → cặp dữ liệu đầu ra.
+Cặp tham chiếu–nhiễu dùng chung scale lấy từ max-absolute của ECG nhiễu. Cố định các cặp train/validation/test, record ID và sample ID để tái lập. Sơ đồ là phương pháp, không đọc dataset và không tạo dữ liệu thực nghiệm.
 """),
         md(r"""## 2. Nội dung phần (b): Huấn luyện có điều kiện
 
@@ -130,11 +119,11 @@ Sau khi đã huấn luyện, nạp checkpoint được chọn. Đầu vào của
 \hat\epsilon_\tau=\epsilon_\theta(x_\tau,y,s_\tau),
 \]
 
-sau đó DDIM cập nhật trạng thái về mốc tiếp theo cho đến khi thu được $\hat x_0\in\mathbb R^{1\times512}$. ECG $y$ được giữ làm điều kiện trong toàn bộ quá trình; không cần tạo lại nhiễu BW/EM/MA khi thực hiện vòng lặp DDIM.
+sau đó DDIM cập nhật trạng thái về mốc tiếp theo cho đến khi thu được $\hat x_0\in\mathbb R^{1\times3600}$. ECG $y$ được giữ làm điều kiện trong toàn bộ quá trình; không cần tạo lại nhiễu BW/EM/MA khi thực hiện vòng lặp DDIM.
 
 **Bố cục dọc:** nạp checkpoint → đầu vào $y,x_T$ → dự đoán Gaussian → cập nhật DDIM → kiểm tra mốc tiếp theo → ECG phục hồi. Nhánh “Có” quay lên khối dự đoán ở cạnh phải; nhánh “Không” tiếp tục đi xuống đầu ra.
 
-**Phân biệt hai nguồn nhiễu:** BW/EM/MA tạo tín hiệu quan sát $y$ ở (a); Gaussian $\epsilon$ phục vụ diffusion ở (b)/(c). Hình này mô tả thiết kế, không khẳng định checkpoint hỗn hợp 512 đã được huấn luyện hay đã đạt kết quả nào.
+**Phân biệt hai nguồn nhiễu:** BW/EM/MA tạo tín hiệu quan sát $y$ ở (a); Gaussian $\epsilon$ phục vụ diffusion ở (b)/(c). Hình này mô tả thiết kế, không thay thế thuật toán huấn luyện Algorithm 1 hoặc kết quả thực nghiệm.
 """),
         md("## 4. Cấu hình hiển thị dọc\n\n`PANEL_WIDTH_IN=3.5` là chiều rộng xuất của từng hình; `PANEL_HEIGHTS_IN` điều chỉnh chiều cao riêng a/b/c. Ba hình luôn được xem riêng ở mục 9a/9b/9c. `SHOW_COMBINED_PREVIEW=False` tắt bản ghép tổng quan; `EXPORT_COMBINED=False` ưu tiên xuất từng hình dọc cho paper. Muốn chỉnh nội dung hoặc vị trí khối, sửa các cell `draw_panel_a/b/c`. Sau khi sửa cấu hình, chạy lại từ cell này đến mục 9. Màu, `FONT_SCALE` và `PREVIEW_DPI` dùng chung để kiểm tra ngay trong Colab."),
         code('''from pathlib import Path
@@ -159,7 +148,7 @@ EXPORT_PANELS = True    # Xuất thêm các phần a, b, c riêng
 EXPORT_COMBINED = False # Bản ghép rộng chỉ dùng tổng quan, không chèn vào một cột
 PREVIEW_DPI = 160       # Độ nét hình hiển thị ngay dưới cell, độc lập PNG_DPI
 SHOW_COMBINED_PREVIEW = False  # Chỉ bật khi muốn xem bản ghép sau khi kiểm tra a/b/c
-STRICT_TEXT_CHECK = False
+STRICT_TEXT_CHECK = True
 
 INK, MUTED = '#233240', '#526171'
 BLUE, GOLD = '#245A81', '#8C651F'
@@ -193,9 +182,9 @@ print('Chế độ xem trong Colab: không tự xuất hoặc tải file.')
         code(panel_code[2]),
         md("## 9. Xem từng hình dọc độc lập trong Colab\n\nChạy cell chuẩn bị dưới đây một lần, sau đó xem riêng **9a, 9b, 9c**. Mỗi cell chỉ vẽ phần tương ứng trên canvas dọc mới, không cắt hoặc xoay hình ngang. **Không ghi file, không tải xuống.** Ví dụ: sửa `draw_panel_b` → chạy lại cell định nghĩa đó → chạy riêng **9b**, không cần vẽ lại a/c."),
         code('''PANEL_BASENAMES = {
-    'a': 'fig01a_data_preparation',
-    'b': 'fig01b_training',
-    'c': 'fig01c_inference',
+    'a': 'system_data_3600',
+    'b': 'system_training_3600',
+    'c': 'system_inference_3600',
 }
 
 def show_inline(fig):
@@ -294,12 +283,12 @@ def export_bundle():
     'figure': 'fig01_system',
     'kind': 'method_diagram_not_experimental_result',
     'panels': {
-        'a': 'QTDB + NSTDB; 7 noise subsets; paired data preparation',
+        'a': 'QTDB + NSTDB; weighted BW/EM/MA mixture; noisy-derived shared scale',
         'b': 'conditional diffusion training; noise prediction; weighted spectral objective',
         'c': 'conditional DDIM inference from Gaussian initialization',
     },
     'ecg_channels': 1,
-    'tensor_length': 512,
+    'tensor_length': 3600,
     'resample_hz': 360,
     'lambda_frequency': 0.1,
     'layout': 'portrait_panels_top_to_bottom',
@@ -338,17 +327,17 @@ else:
 '''),
         md(r"""## 11. Chú thích hình gợi ý cho bài báo
 
-**Hình 1.** Luồng hoạt động của hệ thống khử nhiễu ECG: (a) tạo cặp ECG tham chiếu–nhiễu từ QTDB và bảy tổ hợp BW/EM/MA của NSTDB; (b) huấn luyện mạng dự đoán Gaussian với loss thời gian–tần số; (c) phục hồi ECG qua các bước DDIM có điều kiện. Gaussian trong quá trình diffusion khác với artifact cộng vào ECG quan sát. Các tín hiệu trong nhánh mô hình được biểu diễn ở miền đã chuẩn hóa.
+**Hình 1.** Luồng hoạt động của hệ thống khử nhiễu ECG: (a) tạo cặp ECG tham chiếu–nhiễu từ QTDB và hỗn hợp có trọng số BW/EM/MA của NSTDB; (b) huấn luyện mạng dự đoán Gaussian với loss thời gian–tần số; (c) phục hồi ECG qua các bước DDIM có điều kiện. Gaussian trong quá trình diffusion khác với artifact cộng vào ECG quan sát. Các tín hiệu trong nhánh mô hình được biểu diễn ở miền đã chuẩn hóa.
 
 ```latex
 % Chèn từng sơ đồ dọc vào một cột, không nén cả ba sơ đồ vào một cột.
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{fig01a_data_preparation.pdf}
+  \includegraphics[width=\columnwidth]{system_data_3600.pdf}
   \caption{Chuẩn bị cặp dữ liệu ECG tham chiếu–nhiễu.}
   \label{fig:data-preparation}
 \end{figure}
-% Tương tự: fig01b_training.pdf và fig01c_inference.pdf.
+% Tương tự: system_training_3600.pdf và system_inference_3600.pdf.
 ```
 
 Khi chỉnh sửa, kiểm tra chữ/đường nối ở kích thước in thực tế. Nếu cảnh báo nhãn xuất hiện, tăng chiều rộng/chiều cao hoặc ngắt dòng nội dung; không cần tải lại dữ liệu hay huấn luyện mô hình để vẽ sơ đồ này.
@@ -359,6 +348,9 @@ Khi chỉnh sửa, kiểm tra chữ/đường nối ở kích thước in thực
         "language_info": {"name": "python", "version": "3.11"},
         "colab": {"name": DESTINATION.name, "provenance": []},
     })
+    notebook.metadata['paper_figure'] = {'length': 3600, 'sampling_rate': 360,
+        'source': 'scripts/build_colab_fig01_system_notebook.py',
+        'protocol': 'weighted BW/EM/MA; noisy-derived shared normalization'}
     nbf.validate(notebook)
     for index, cell in enumerate(notebook.cells):
         if cell.cell_type == "code":

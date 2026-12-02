@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="246.708pt" height="243.216pt" viewBox="0 0 246.708 243.216" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-10-31T16:34:20.503830</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.1, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 243.216 
+L 246.708 243.216 
+L 246.708 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 15.12819 59.86944 
+L 231.57981 59.86944 
+Q 233.98929 59.86944 233.98929 58.2864 
+L 233.98929 31.9024 
+Q 233.98929 30.31936 231.57981 30.31936 
+L 15.12819 30.31936 
+Q 12.71871 30.31936 12.71871 31.9024 
+L 12.71871 58.2864 
+Q 12.71871 59.86944 15.12819 59.86944 
+z
+" clip-path="url(#p2072dbfec0)" style="fill: #eaf1f7; stroke: #243746; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 15.12819 102.08384 
+L 231.57981 102.08384 
+Q 233.98929 102.08384 233.98929 100.5008 
+L 233.98929 74.1168 
+Q 233.98929 72.53376 231.57981 72.53376 
+L 15.12819 72.53376 
+Q 12.71871 72.53376 12.71871 74.1168 
+L 12.71871 100.5008 
+Q 12.71871 102.08384 15.12819 102.08384 
+z
+" clip-path="url(#p2072dbfec0)" style="fill: #eaf1f7; stroke: #243746; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 123.354 61.077977 
+Q 123.354 66.201452 123.354 70.4305 
+" clip-path="url(#p2072dbfec0)" style="fill: none; stroke: #245a81; stroke-width: 0.8; stroke-linecap: round"/>
+    <path d="M 124.954 67.2305 
+L 123.354 70.4305 
+L 121.754 67.2305 
+z
+" clip-path="url(#p2072dbfec0)" style="fill: #245a81; stroke: #245a81; stroke-width: 0.8; stroke-linecap: round"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 15.12819 144.29824 
+L 231.57981 144.29824 
+Q 233.98929 144.29824 233.98929 142.7152 
+L 233.98929 116.3312 
+Q 233.98929 114.74816 231.57981 114.74816 
+L 15.12819 114.74816 
+Q 12.71871 114.74816 12.71871 116.3312 
+L 12.71871 142.7152 
+Q 12.71871 144.29824 15.12819 144.29824 
+z
+" clip-path="url(#p2072dbfec0)" style="fill: #eaf1f7; stroke: #243746; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 123.354 103.292377 
+Q 123.354 108.415852 123.354 112.6449 
+" clip-path="url(#p2072dbfec0)" style="fill: none; stroke: #245a81; stroke-width: 0.8; stroke-linecap: round"/>
+    <path d="M 124.954 109.4449 
+L 123.354 112.6449 
+L 121.754 109.4449 
+z
+" clip-path="url(#p2072dbfec0)" style="fill: #245a81; stroke: #245a81; stroke-width: 0.8; stroke-linecap: round"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 15.12819 186.51264 
+L 231.57981 186.51264 
+Q 233.98929 186.51264 233.98929 184.9296 
+L 233.98929 158.5456 
+Q 233.98929 156.96256 231.57981 156.96256 
+L 15.12819 156.96256 
+Q 12.71871 156.96256 12.71871 158.5456 
+L 12.71871 184.9296 
+Q 12.71871 186.51264 15.12819 186.51264 
+z
+" clip-path="url(#p2072dbfec0)" style="fill: #eaf1f7; stroke: #243746; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 123.354 145.506777 
+Q 123.354 150.630252 123.354 154.8593 
+" clip-path="url(#p2072dbfec0)" style="fill: none; stroke: #245a81; stroke-width: 0.8; stroke-linecap: round"/>
+    <path d="M 124.954 151.6593 
+L 123.354 154.8593 
+L 121.754 151.6593 
+z
+" clip-path="url(#p2072dbfec0)" style="fill: #245a81; stroke: #245a81; stroke-width: 0.8; stroke-linecap: round"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 15.12819 228.72704 
+L 231.57981 228.72704 
+Q 233.98929 228.72704 233.98929 227.144 
+L 233.98929 200.76 
+Q 233.98929 199.17696 231.57981 199.17696 
+L 15.12819 199.17696 
+Q 12.71871 199.17696 12.71871 200.76 
+L 12.71871 227.144 
+Q 12.71871 228.72704 15.12819 228.72704 
+z
+" clip-path="url(#p2072dbfec0)" style="fill: #fbf1dc; stroke: #243746; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 123.354 187.721177 
+Q 123.354 192.844652 123.354 197.0737 
+" clip-path="url(#p2072dbfec0)" style="fill: none; stroke: #245a81; stroke-width: 0.8; stroke-linecap: round"/>
+    <path d="M 124.954 193.8737 
+L 123.354 197.0737 
+L 121.754 193.8737 
+z
+" clip-path="url(#p2072dbfec0)" style="fill: #245a81; stroke: #245a81; stroke-width: 0.8; stroke-linecap: round"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #243746" x="123.354" y="14.452642" transform="rotate(-0 123.354 14.452642)">Conditional diffusion training</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #243746" transform="translate(47.598344 42.269968)">Normalized clean and observed ECG</text>
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #243746" transform="translate(92.452062 52.231589)">x0, y: 1 x 3600</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #243746" transform="translate(32.203141 84.484044)">Sample diffusion level s and Gaussian noise</text>
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #243746" transform="translate(66.404977 94.446314)">Construct diffusion state xs</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #243746" transform="translate(90.974922 126.698444)">HNF-FiLM U-Net</text>
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #243746" transform="translate(55.332258 136.660714)">Predict Gaussian noise: 1 x 3600</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #243746" transform="translate(42.629367 168.912844)">Noise L1 + weighted relative STFT loss</text>
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #243746" transform="translate(54.073641 178.875114)">Backpropagation, Adam and EMA</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #243746" transform="translate(70.207414 211.127244)">Validate after each epoch</text>
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; fill: #243746" transform="translate(47.804547 221.089514)">Retain the best network and its EMA</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p2072dbfec0">
+   <rect x="2.88" y="2.88" width="240.948" height="237.456"/>
+  </clipPath>
+ </defs>
+</svg>

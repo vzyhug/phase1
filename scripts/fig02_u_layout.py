@@ -18,12 +18,13 @@ def stage_box(ax, x, y, width, height, text, *, fill=WHITE, size=8.2):
             'top': (x, y+height/2), 'bottom': (x, y-height/2), 'center': (x, y)}
 
 
-def u_arrow(ax, start, end, *, width=1.25):
+def u_arrow(ax, start, end, *, width=1.0):
     mid_y = (start[1] + end[1]) / 2
     path = MplPath([start, (start[0], mid_y), (end[0], mid_y), end],
-                   [MplPath.MOVETO, MplPath.CURVE4, MplPath.CURVE4, MplPath.CURVE4])
+                   [MplPath.MOVETO, MplPath.LINETO, MplPath.LINETO, MplPath.LINETO])
     ax.add_patch(FancyArrowPatch(path=path, arrowstyle='-|>', mutation_scale=8,
                                 linewidth=width, color=INK, zorder=2,
+                                joinstyle="miter", capstyle="butt",
                                 shrinkA=0, shrinkB=0))
 
 
@@ -51,8 +52,8 @@ def io_signals():
                 if values.ndim != 1 or len(values) != length or not np.isfinite(values).all():
                     raise ValueError(f'{key} phải là vector hữu hạn dài {length}; nhận {values.shape}.')
                 traces[key] = values
-        traces['notice'] = 'Tín hiệu từ file cung cấp; notebook chỉ vẽ, không chạy mô hình.'
-        traces['output_label'] = r'$\hat\epsilon$ — Gaussian dự đoán'
+        traces['notice'] = 'Provided traces; plotting only, without model inference.'
+        traces['output_label'] = r'$\hat\epsilon$ — predicted Gaussian'
         return traces
     if SIGNAL_MODE != 'illustration':
         raise ValueError('SIGNAL_MODE phải là illustration, provided hoặc symbols.')
@@ -62,7 +63,7 @@ def io_signals():
     rng = np.random.RandomState(ILLUSTRATION_SEED)
     t = np.arange(length) / 360.0
     clean = np.zeros(length)
-    for r in (0.35, 1.05):
+    for r in np.arange(0.35, length / 360.0, 0.8):
         for amplitude, offset, width in (
             (0.12, -0.18, 0.025), (-0.16, -0.035, 0.009),
             (1.0, 0.0, 0.009), (-0.25, 0.04, 0.012), (0.28, 0.25, 0.06),
@@ -75,8 +76,8 @@ def io_signals():
     return {
         'y': observed, 'x_s': state,
         'epsilon_pred': rng.standard_normal(length),
-        'notice': 'Tín hiệu tổng hợp minh họa — không phải kết quả thực nghiệm.',
-        'output_label': r'$\hat\epsilon$ — Gaussian minh họa',
+        'notice': 'Schematic signals only — not experimental results.',
+        'output_label': r'$\hat\epsilon$ — Gaussian noise',
     }
 
 
@@ -103,26 +104,26 @@ def draw_architecture(ax, traces=None):
 
     if traces is None:
         inputs = stage_box(ax, ENCODER_X[0], 16.4, 4.8, 1.6,
-                           'Đầu vào: ' + r'$[x_s,y]$' + '\nNối kênh: ' + shape(2, length))
+                           'Input: ' + r'$[x_s,y]$' + '\nConcat: ' + shape(2, length))
         outputs = stage_box(ax, DECODER_X[0], 16.4, 4.8, 1.6,
                             'Conv1D, kernel 1\n' + r'$\hat\epsilon$' + ': ' + shape(1, length))
     else:
         label(ax, 11, 19.10, traces['notice'], size=7.8, color=MUTED)
         inputs = stage_box(ax, ENCODER_X[0], 16.6, 5.6, 4.2, '', fill=WHITE)
         outputs = stage_box(ax, DECODER_X[0], 16.6, 5.6, 4.2, '', fill=WHITE)
-        label(ax, ENCODER_X[0], 18.3, 'Đầu vào: ' + r'$[x_s,y]$', size=8.2)
+        label(ax, ENCODER_X[0], 18.3, 'Input: ' + r'$[x_s,y]$', size=8.2)
         label(ax, 1.6, 17.13, r'$y$', size=8.2)
         label(ax, 1.6, 15.78, r'$x_s$', size=8.2)
         signal_axes(ax, (1.95, 16.65, 6.4, 17.6), traces['y'], BLUE)
         signal_axes(ax, (1.95, 15.3, 6.4, 16.25), traces['x_s'], MUTED)
-        label(ax, ENCODER_X[0], 14.85, 'Nối kênh: ' + shape(2, length), size=8.0)
+        label(ax, ENCODER_X[0], 14.85, 'Concat: ' + shape(2, length), size=8.0)
         label(ax, DECODER_X[0], 18.3, traces['output_label'], size=8.0)
         signal_axes(ax, (15.7, 15.45, 20.3, 17.7), traces['epsilon_pred'], NOISE_COLOR)
         label(ax, DECODER_X[0], 14.85, 'Conv1D k=1; ' + shape(1, length), size=8.0)
     stage_box(ax, 11, 16.4, 6.0, 1.8,
-              'Điều kiện chung\n'
+              'Shared diffusion condition\n'
               + r'$s=\sqrt{\bar\alpha_t}\ \rightarrow\ e(s)\in\mathbb{R}^{128}$'
-              + '\nFiLM tại cả bốn encoder', fill=FILM_FILL)
+              + '\nFiLM at all four encoder stages', fill=FILM_FILL)
 
     # Three mirrored resolution levels. E4 is represented at the bottom.
     for index, y in enumerate(LEVEL_Y):
@@ -144,12 +145,12 @@ def draw_architecture(ax, traces=None):
             u_arrow(ax, encoders[index-1]['bottom'], encoder['top'])
             u_arrow(ax, decoder['top'], decoders[index-1]['bottom'])
             mid_y = (encoders[index-1]['bottom'][1] + encoder['top'][1]) / 2
-            label(ax, ENCODER_X[index]-1.4, mid_y, '↓2', size=8.0)
+            label(ax, ENCODER_X[index-1]-0.65, mid_y, '↓2', size=8.0)
 
     # A central bottom block makes the U explicit and preserves all of E4.
     bottom = stage_box(ax, 11, BOTTLENECK_Y, 8.8, 2.0,
                        'Bottleneck / Encoder 4\n'
-                       + 'HNF → FiLM(' + r'$e(s)$' + ') → Self-attention (4 head)\n'
+                       + 'HNF → FiLM(' + r'$e(s)$' + ') → Self-attention (4 heads)\n'
                        + shape(c*8, length//8), fill=ATTN_FILL)
     nodes['e4_attention'] = bottom
     condition_port(ax, bottom['left'])
@@ -157,14 +158,14 @@ def draw_architecture(ax, traces=None):
     left_base, right_base = (8.5, BOTTLENECK_Y+1.0), (13.5, BOTTLENECK_Y+1.0)
     u_arrow(ax, encoders[-1]['bottom'], left_base)
     u_arrow(ax, right_base, decoders[-1]['bottom'])
-    label(ax, 6.4, (encoders[-1]['bottom'][1]+left_base[1])/2, '↓2', size=8.0)
+    label(ax, ENCODER_X[-1]-0.65, (encoders[-1]['bottom'][1]+left_base[1])/2, '↓2', size=8.0)
     arrow(ax, [inputs['bottom'], encoders[0]['top']], width=1.25)
     arrow(ax, [decoders[0]['top'], outputs['bottom']], width=1.25)
 
     label(ax, 11, 0.78,
           '↓2: Conv1D; Up ×2: ConvTranspose1D (kernel 4, stride 2, padding 1).', size=7.8)
     label(ax, 11, 0.32,
-          r'$e(s)$' + ': cùng embedding cho bốn FiLM; skip chỉ vào Concat. Kích thước: kênh × chiều dài.',
+          r'$e(s)$' + ': shared embedding; skip enters Concat. Shapes: channels × length.',
           size=7.8)
     return nodes
 

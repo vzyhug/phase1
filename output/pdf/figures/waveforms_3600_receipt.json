@@ -1,0 +1,16 @@
+{
+  "sample_id": "1672",
+  "record_id": "sel16795",
+  "q": 1.26,
+  "SSD": 4.505382613938497,
+  "MAD": 0.1250590644776821,
+  "PRD": 23.27821590327497,
+  "CosSim": 0.9732222490894064,
+  "SNR_out": 12.768537251695458,
+  "DeltaSNR": 16.121438479069838,
+  "samples": 3600,
+  "sampling_rate": 360,
+  "selection": "closest to median U4 PRD across 5012 test pairs",
+  "zoom_start_s": 8.427777777777777,
+  "zoom_end_s": 9.227777777777778
+}

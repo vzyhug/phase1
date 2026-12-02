@@ -1,57 +1,45 @@
-import os
+"""Run the 3600-point single-lead QTDB/NSTDB protocol without notebooks."""
 import argparse
-import yaml
-import numpy as np
-import torch
-from src.data_prep.data_preparation import Data_Preparation
-from src.training.trainer import train_model
-from src.inference.ddim_sampler import DDIMDenoiser
-from src.evaluation import metrics
+from pathlib import Path
 
-TEST_RECORDS = [str(i) for i in range(180, 201)]
+from src.protocol3600 import denoise_raw, evaluate, load_bundle, load_ema, train
 
-def main(mode, model_choice=None):
-    if mode == 'preprocess':
-        print("=== Preprocessing: Generating synthesized data ===")
-        # Gọi Data_Preparation sẽ tự động thực hiện resample, segment, normalize, synthesize
-        # và trả về numpy arrays (nhưng ta không cần dùng, chỉ cần tạo file)
-        Data_Preparation(n_type=1, force_rebuild=True, test_records=TEST_RECORDS)
-        print("Preprocessing done. Data saved in data/synthesis/")
+DEFAULT_BUNDLE = Path('common_qtdb_mixed_bwem_ma_3600_ntype1.npz')
+DEFAULT_CONFIG = Path('configs/base.yaml')
+DEFAULT_CHECKPOINT = Path('output/fig05_mix7_3600/fig05_u4_3600_ema.pth')
 
-    elif mode == 'train':
-        print("=== Training model ===")
-        train_model('configs/base.yaml', model_choice=model_choice, device='cuda:0' if torch.cuda.is_available() else 'cpu')
 
-    elif mode == 'infer':
-        print("=== Running inference on a sample ===")
-        # Lấy một mẫu test (đầu tiên)
-        noisy_sample = np.load('data/synthesis/noisy.npy')[0]   # (512,)
-        clean_sample = np.load('data/synthesis/clean.npy')[0]
-        denoiser = DDIMDenoiser(config_path='configs/base.yaml',
-                                checkpoint='checkpoints/model.pth')
-        recon = denoiser.denoise(noisy_sample, ddim_steps=50, eta=0.0, num_shots=1)
-        # clean_sample is (512, 12), recon is (12, 512) after squeeze
-        # Transpose clean_sample to match (12, 512)
-        clean_12 = clean_sample.T
-        
-        # Calculate metrics for each channel then average
-        ssd = np.mean(metrics.SSD(clean_12, recon))
-        mad = np.mean(metrics.MAD(clean_12, recon))
-        prd = np.mean(metrics.PRD(clean_12, recon))
-        
-        # COS_SIM requires 3D or specific handling? Let's just expand dims to (12, 512, 1) for the existing function
-        cos = np.mean(metrics.COS_SIM(clean_12[..., np.newaxis], recon[..., np.newaxis]))
-        
-        print(f"Mean across 12 channels - SSD: {ssd:.4f}, MAD: {mad:.4f}, PRD: {prd:.2f}%, Cosine: {cos:.4f}")
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--mode', choices=('preprocess', 'train', 'infer', 'eval'), required=True)
+    parser.add_argument('--bundle', type=Path, default=DEFAULT_BUNDLE)
+    parser.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument('--checkpoint', type=Path, default=DEFAULT_CHECKPOINT)
+    parser.add_argument('--output', type=Path, default=Path('checkpoints/3600'))
+    parser.add_argument('--device', default=None)
+    parser.add_argument('--epochs', type=int, default=None)
+    parser.add_argument('--index', type=int, default=0, help='Held-out test example for infer mode')
+    args = parser.parse_args()
 
-    elif mode == 'eval':
-        print("=== Running evaluation and comparison ===")
-        from evaluate_and_plot import evaluate_and_plot
-        evaluate_and_plot()
+    if args.mode == 'preprocess':
+        # The fixed pair bundle already contains the published preprocessing and splits.
+        data = load_bundle(args.bundle)
+        for split, (clean, _, records) in data.items():
+            print(f'{split}: {clean.shape}, {len(set(records))} source records')
+    elif args.mode == 'train':
+        print(train(args.bundle, args.config, args.output, args.device, args.epochs))
+    elif args.mode == 'infer':
+        model, device = load_ema(args.config, args.checkpoint, args.device)
+        clean, noisy, _ = load_bundle(args.bundle, ('test',))['test']
+        prediction = denoise_raw(model, noisy[args.index], device)
+        import numpy as np
+        args.output.mkdir(parents=True, exist_ok=True)
+        target = args.output / f'inference_test_{args.index}_3600.npz'
+        np.savez_compressed(target, clean=clean[args.index], noisy=noisy[args.index], prediction=prediction)
+        print(target)
+    else:
+        print(evaluate(args.bundle, args.config, args.checkpoint, args.device))
+
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--mode', choices=['preprocess', 'train', 'infer', 'eval'], default='preprocess')
-    parser.add_argument('--model', choices=['1', '2'], default='1', help='[1] 1D U-Net, [2] ConditionalModel (Bài báo gốc)')
-    args = parser.parse_args()
-    main(args.mode, args.model)
+    main()

@@ -82,7 +82,7 @@ def main():
             patch.object(scope['zipfile'], 'ZipFile', EmptyArchive), redirect_stdout(StringIO()):
         scope['export_blocks']()
     assert [entry[0] for entry in saved] == [f'{name}.{ext}'
-             for name in ('3', '3a', '3b', '3c') for ext in ('pdf', 'svg', 'png')]
+             for name in ('blocks_3600', 'blocks_3600_a', 'blocks_3600_b', 'blocks_3600_c') for ext in ('pdf', 'svg', 'png')]
     assert all(entry[1]['dpi'] == 600 for entry in saved if entry[0].endswith('.png'))
 
     # The independent panels must not accidentally render another component.

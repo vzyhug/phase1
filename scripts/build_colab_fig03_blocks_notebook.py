@@ -58,7 +58,7 @@ def main():
     md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
 
     cells = [
-        md(r'''# Hình 3 — Chi tiết các khối HNF, FiLM và self-attention
+        md(r'''# Hình 3 — Luồng chi tiết HNF, FiLM và self-attention (3600 mẫu)
 
 Notebook Colab **vẽ sơ đồ phương pháp**, không huấn luyện hoặc đánh giá mô hình. Mã vẽ được nhúng đầy đủ; không cần GPU, dataset, checkpoint, ảnh gốc hoặc thư mục `src`.
 
@@ -68,7 +68,7 @@ Notebook Colab **vẽ sơ đồ phương pháp**, không huấn luyện hoặc �
 - **(b) FiLM:** embedding mức diffusion → Linear → SiLU → scale/shift theo kênh.
 - **(c) Self-attention:** tạo Q/K/V, chia head, attention theo thời gian và chiếu đầu ra.
 
-Mỗi phần có luồng chính từ trên xuống. Bản ghép đặt ba phần cạnh nhau, khổ hai cột IEEE **7.16 × 4.8 inch**, không giảm cỡ chữ khi ghép. Cấu hình và phép tính được đối chiếu với **U4 mix 512**; các lớp trong `src` và notebook huấn luyện đã được kiểm tra khớp AST khi tạo notebook này.
+Mỗi phần có luồng chính từ trên xuống. Bản ghép đặt ba phần cạnh nhau, khổ hai cột IEEE **7.16 × 4.8 inch**, không giảm cỡ chữ khi ghép. Hình dùng cấu hình **U4 3600 mẫu**, bottleneck **640 × 450**, bốn head và 160 kênh/head. Các phép tính của ba khối được đối chiếu với mã nguồn trong `src/models/blocks`.
 '''),
         md(r'''## 1. Nội dung cần đọc đúng
 
@@ -80,7 +80,7 @@ Mỗi phần có luồng chính từ trên xuống. Bản ghép đặt ba phần
 h'=h\odot(1+\gamma(s))+\xi(s).
 \]
 
-Scale/shift theo kênh và broadcast theo chiều thời gian. FiLM nằm tại bốn encoder, không nằm tại decoder hoặc trên nhánh skip.
+Scale/shift theo kênh và broadcast theo chiều thời gian. FiLM nằm tại bốn encoder; các nhánh skip lấy đặc trưng sau FiLM. Decoder không có FiLM riêng.
 
 **Self-attention:** ví dụ bottleneck U4 có $640\times64$, chia 4 head nên $d_h=160$. Trong công thức hiển thị, mỗi $Q_h,K_h,V_h$ được hiểu theo dạng $L_b\times d_h$:
 
@@ -88,7 +88,7 @@ Scale/shift theo kênh và broadcast theo chiều thời gian. FiLM nằm tại 
 A_h=\operatorname{softmax}(Q_hK_h^T/\sqrt{d_h}),\qquad O_h=A_hV_h.
 \]
 
-Nối 4 head và Conv1D kernel 1 để chiếu đầu ra. Không thêm lớp norm, dropout hoặc residual bao ngoài vì mã nguồn hiện hành không có. Kích thước 640 × 64 là kích thước kiến trúc cho đoạn 512, không phải kết quả đo.
+Nối 4 head và Conv1D kernel 1 để chiếu đầu ra. Không thêm lớp norm, dropout hoặc residual bao ngoài vì mã nguồn hiện hành không có. Với đầu vào 3600 mẫu, bottleneck dài 450; mỗi ma trận attention có kích thước 450 × 450.
 '''),
         md('## 2. Cấu hình hình\n\nCó thể chỉnh màu, cỡ chữ, độ nét và khổ hình. `FONT_SCALE` dùng chung cho bản riêng/bản ghép; không tự thu nhỏ chữ. `GRAYSCALE=True` xem bản xám. Khi thay chữ khiến vượt khung, hãy tăng khung/ngắt dòng. Chế độ mặc định không tạo thư mục hoặc tải file.'),
         code('''from pathlib import Path
@@ -246,6 +246,41 @@ Notebook không tự sửa paper hoặc thay ảnh Hình 1/2. Kiểm tra nhánh 
         'language_info': {'name': 'python', 'version': '3.11'},
         'colab': {'name': DESTINATION.name, 'provenance': []},
     })
+    # Retain the original branch/residual diagram while updating the paper length.
+    replacements = {
+        '(a) Khối HNF': '(a) Multiscale HNF',
+        '(b) Điều chế FiLM': '(b) FiLM modulation',
+        '128 chiều': '128 dimensions',
+        ' kênh': ' channels',
+        'Mỗi nhánh Conv1D sinh ': 'Each Conv1D branch: ',
+        r'Scale và shift theo kênh,\nbroadcast trên chiều thời gian.':
+            r'Channel-wise scale and shift,\nbroadcast along time.',
+        r'Scale và shift theo channels,\nbroadcast trên chiều thời gian.':
+            r'Channel-wise scale and shift,\nbroadcast along time.',
+        'Tạo Q, K, V': 'Q, K, V projection',
+        'Chia 4 head': 'Split into 4 heads',
+        'Nối kết quả 4 head': 'Concatenate 4 heads',
+        'Chiếu đầu ra': 'Output projection',
+        r'640\times64': r'640\times450',
+        r'Đầu ra 640 × 64\n(kích thước minh họa với L = 512)':
+            r'Output: 640 × 450\nAttention matrix: 450 × 450',
+        "basename = '3' if panel is None else f'3{panel}'":
+            "basename = 'blocks_3600' if panel is None else f'blocks_3600_{panel}'",
+        "'source_notebook': 'kaggle_ablation_u4_all_noise_512_100ep.ipynb'":
+            "'input_length': 3600, 'bottleneck_length': 450",
+        " / 'fig03_blocks'": " / 'paper_figures_3600'",
+    }
+    for cell in notebook.cells:
+        if cell.cell_type == "code":
+            for old, new in replacements.items():
+                cell.source = cell.source.replace(old, new)
+        cell.source = cell.source.replace('`3a`', '`blocks_3600_a`').replace('`3b`', '`blocks_3600_b`').replace('`3c`', '`blocks_3600_c`')
+        cell.source = cell.source.replace('3.png', 'blocks_3600.png').replace('3.pdf', 'blocks_3600.pdf').replace('3.svg', 'blocks_3600.svg')
+    notebook.metadata['paper_figure'] = {
+        'length': 3600, 'bottleneck_length': 450, 'sampling_rate': 360,
+        'source': 'scripts/build_colab_fig03_blocks_notebook.py',
+        'connections': 'HNF branches and residual; FiLM multiply/add; attention V bypass',
+    }
     nbf.validate(notebook)
     for index, cell in enumerate(notebook.cells):
         if cell.cell_type == 'code':
